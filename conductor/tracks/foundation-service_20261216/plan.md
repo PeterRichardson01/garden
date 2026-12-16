@@ -13,7 +13,7 @@
 ## Phase 3: Security Gates
 
 - [~] Task: Add the Gitleaks pre-commit configuration, install the hook, and verify it scans the staged repository content without finding secrets. [host-integration]
-  - Blocked: The pinned Gitleaks pre-commit hook requires Go, Docker, or a system Gitleaks executable; none is available on this host. Approval or installation of a supported runtime is needed before the hook can be installed and its staged-content scan verified.
+  - Blocked: The approved winget Go installation failed with exit code 1603 (`Install server not responding`), and Go remains unavailable. The staged-content scan still needs a Go runtime.
 - [ ] Task: Add a GitHub Actions security workflow that runs SHA-pinned checkout and Gitleaks on pushes and pull requests, and audits the pinned requirements with pip-audit. [host-integration]
 - [ ] Task: Run and document `pip-audit --strict --no-deps -r requirements-dev.txt`; make a finding or unavailable network advisory service a failed or not-verified outcome, never a pass. [host-integration]
 
