@@ -8,7 +8,7 @@
 ## Phase 2: Persistent Storage
 
 - [x] Task: Implement and test the SQLite connection, versioned schema initialization, and repository boundary for the four v1 storage tables. [backend-logic] aa0b084
-- [ ] Task: Implement and test the bootstrap module that validates configuration, creates parent directories, and initializes the database idempotently. [backend-logic]
+- [x] Task: Implement and test the bootstrap module that validates configuration, creates parent directories, and initializes the database idempotently. [backend-logic] 5d940fc
 
 ## Phase 3: Security Gates
 
