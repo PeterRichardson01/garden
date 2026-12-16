@@ -17,7 +17,7 @@
 - [x] Task: Run and document `pip-audit --strict --no-deps -r requirements-dev.txt`; make a finding or unavailable network advisory service a failed or not-verified outcome, never a pass. [host-integration] 6cd70ef
   - Outcome: passed with no known vulnerabilities in the pinned direct requirements; details in [security-audit.md](./security-audit.md).
 
-## Phase 4: Baseline Verification
+## Phase 4: Baseline Verification [checkpoint: 7c08b5b]
 
 - [x] Task: Run the approved non-mutating format, lint, test, and dependency-audit commands; record their actual outcomes and the accepted commands in `conductor/tech-stack.md`. [host-integration] 7c08b5b
 
