@@ -19,7 +19,7 @@
 
 ## Phase 4: Baseline Verification
 
-- [ ] Task: Run the approved non-mutating format, lint, test, and dependency-audit commands; record their actual outcomes and the accepted commands in `conductor/tech-stack.md`. [host-integration]
+- [x] Task: Run the approved non-mutating format, lint, test, and dependency-audit commands; record their actual outcomes and the accepted commands in `conductor/tech-stack.md`. [host-integration] 7c08b5b
 
 ## Delivery Notes
 
