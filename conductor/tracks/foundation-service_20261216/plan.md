@@ -3,7 +3,7 @@
 ## Phase 1: Project Foundation
 
 - [x] Task: Create the Python 3.11 project layout, `pyproject.toml` pytest/Ruff configuration, `.gitignore`, `.env.example`, and pinned `requirements-dev.txt` for pytest 9.2.0, Ruff 0.17.7, pre-commit 4.7.0, and pip-audit 2.10.1; install the approved tools and run version/help checks. [host-integration] 56cfc04
-- [ ] Task: Implement and test typed environment configuration that validates `GARDEN_DATABASE_PATH`. [backend-logic]
+- [x] Task: Implement and test typed environment configuration that validates `GARDEN_DATABASE_PATH`. [backend-logic] 454091f
 
 ## Phase 2: Persistent Storage
 
