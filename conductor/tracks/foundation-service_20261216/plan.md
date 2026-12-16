@@ -14,7 +14,8 @@
 
 - [x] Task: Add the Gitleaks pre-commit configuration, install the hook, and verify it scans the staged repository content without finding secrets. [host-integration] 20007dd
 - [x] Task: Add a GitHub Actions security workflow that runs SHA-pinned checkout and Gitleaks on pushes and pull requests, and audits the pinned requirements with pip-audit. [host-integration] 068f619
-- [ ] Task: Run and document `pip-audit --strict --no-deps -r requirements-dev.txt`; make a finding or unavailable network advisory service a failed or not-verified outcome, never a pass. [host-integration]
+- [x] Task: Run and document `pip-audit --strict --no-deps -r requirements-dev.txt`; make a finding or unavailable network advisory service a failed or not-verified outcome, never a pass. [host-integration] 6cd70ef
+  - Outcome: passed with no known vulnerabilities in the pinned direct requirements; details in [security-audit.md](./security-audit.md).
 
 ## Phase 4: Baseline Verification
 
