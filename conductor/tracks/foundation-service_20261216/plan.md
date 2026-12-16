@@ -8,7 +8,6 @@
 ## Phase 2: Persistent Storage
 
 - [~] Task: Implement and test the SQLite connection, versioned schema initialization, and repository boundary for the four v1 storage tables. [backend-logic]
-  - Blocked: `conductor/index.md` links `conductor/architecture/README.md`, but the architecture directory and overview are missing. Repair the project surface through `/conductor/setup` before resuming implementation.
 - [ ] Task: Implement and test the bootstrap module that validates configuration, creates parent directories, and initializes the database idempotently. [backend-logic]
 
 ## Phase 3: Security Gates
