@@ -1,0 +1,28 @@
+# Implementation Plan: Foundation Service
+
+## Phase 1: Project Foundation
+
+- [ ] Task: Create the Python 3.11 project layout, `pyproject.toml` pytest/Ruff configuration, `.gitignore`, `.env.example`, and pinned `requirements-dev.txt` for pytest 9.2.0, Ruff 0.17.7, pre-commit 4.7.0, and pip-audit 2.10.1; install the approved tools and run version/help checks. [host-integration]
+- [ ] Task: Implement and test typed environment configuration that validates `GARDEN_DATABASE_PATH`. [backend-logic]
+
+## Phase 2: Persistent Storage
+
+- [ ] Task: Implement and test the SQLite connection, versioned schema initialization, and repository boundary for the four v1 storage tables. [backend-logic]
+- [ ] Task: Implement and test the bootstrap module that validates configuration, creates parent directories, and initializes the database idempotently. [backend-logic]
+
+## Phase 3: Security Gates
+
+- [ ] Task: Add the Gitleaks pre-commit configuration, install the hook, and verify it scans the staged repository content without finding secrets. [host-integration]
+- [ ] Task: Add a GitHub Actions security workflow that runs SHA-pinned checkout and Gitleaks on pushes and pull requests, and audits the pinned requirements with pip-audit. [host-integration]
+- [ ] Task: Run and document `pip-audit --strict --no-deps -r requirements-dev.txt`; make a finding or unavailable network advisory service a failed or not-verified outcome, never a pass. [host-integration]
+
+## Phase 4: Baseline Verification
+
+- [ ] Task: Run the approved non-mutating format, lint, test, and dependency-audit commands; record their actual outcomes and the accepted commands in `conductor/tech-stack.md`. [host-integration]
+
+## Delivery Notes
+
+- The security workflow will pin `actions/checkout` to `d23441a48e516b6c34aea4fa41551a30e30af803` and `gitleaks/gitleaks-action` to `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e`.
+- The pre-commit hook will reference Gitleaks `v8.30.1`. Gitleaks scans only what it can inspect and pip-audit reports known dependency vulnerabilities; neither guarantees an uncompromised application or replaces revocation and rotation after an exposure.
+- Backend-logic tasks follow the workflow’s strict test-first loop. Tooling, hook, CI, and verification tasks are host/tool integration work; their evidence is actual commands and results.
+- No phase has a manual checkpoint because the track has no end-to-end flow or UI/API combination.
