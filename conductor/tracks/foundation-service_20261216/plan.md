@@ -10,7 +10,7 @@
 - [x] Task: Implement and test the SQLite connection, versioned schema initialization, and repository boundary for the four v1 storage tables. [backend-logic] aa0b084
 - [x] Task: Implement and test the bootstrap module that validates configuration, creates parent directories, and initializes the database idempotently. [backend-logic] 5d940fc
 
-## Phase 3: Security Gates
+## Phase 3: Security Gates [checkpoint: 6cd70ef]
 
 - [x] Task: Add the Gitleaks pre-commit configuration, install the hook, and verify it scans the staged repository content without finding secrets. [host-integration] 20007dd
 - [x] Task: Add a GitHub Actions security workflow that runs SHA-pinned checkout and Gitleaks on pushes and pull requests, and audits the pinned requirements with pip-audit. [host-integration] 068f619
