@@ -1,0 +1,243 @@
+"""Tests for SQLite persistence and schema management."""
+
+import sqlite3
+
+import pytest
+
+from garden.persistence import (
+    UnsupportedSchemaVersionError,
+    connect,
+    initialize_schema,
+)
+
+
+@pytest.fixture
+def database(tmp_path):
+    """Provide a database initialized with the current schema."""
+    connection = connect(tmp_path / "garden.db")
+    initialize_schema(connection)
+    yield connection
+    connection.close()
+
+
+def test_connect_creates_database_and_enables_foreign_keys_each_time(
+    tmp_path,
+):
+    """Create the database file and enforce foreign keys on every connection."""
+    database_path = tmp_path / "garden.db"
+
+    first_connection = connect(database_path)
+    try:
+        assert database_path.is_file()
+        assert first_connection.execute("PRAGMA foreign_keys").fetchone() == (
+            1,
+        )
+    finally:
+        first_connection.close()
+
+    second_connection = connect(database_path)
+    try:
+        assert second_connection.execute("PRAGMA foreign_keys").fetchone() == (
+            1,
+        )
+    finally:
+        second_connection.close()
+
+
+def test_initialize_schema_creates_versioned_storage_tables(database):
+    """Create the four v1 storage tables and record the schema version."""
+    table_names = {
+        row[0]
+        for row in database.execute(
+            "SELECT name FROM sqlite_master "
+            "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        )
+    }
+
+    assert table_names == {
+        "plants",
+        "watering_logs",
+        "alert_state",
+        "weather_cache",
+    }
+    assert database.execute("PRAGMA user_version").fetchone() == (1,)
+
+    expected_columns = {
+        "plants": {
+            "id",
+            "name",
+            "zone",
+            "frost_sensitive",
+            "watering_interval_days",
+            "last_watered_at",
+            "created_at",
+            "updated_at",
+        },
+        "watering_logs": {
+            "id",
+            "scope",
+            "plant_id",
+            "zone",
+            "watered_at",
+        },
+        "alert_state": {
+            "condition_key",
+            "last_sent_at",
+            "cooldown_until",
+        },
+        "weather_cache": {"provider_id", "retrieved_at", "payload"},
+    }
+    for table_name, required_columns in expected_columns.items():
+        columns = {
+            row[1]
+            for row in database.execute(f"PRAGMA table_info({table_name})")
+        }
+        assert columns == required_columns
+
+
+def test_schema_constraints_preserve_plant_and_watering_scopes(database):
+    """Reject invalid plant data and ambiguous watering scopes."""
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute("INSERT INTO plants (zone) VALUES ('North')")
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute("INSERT INTO plants (name) VALUES ('   ')")
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO plants (name, frost_sensitive) VALUES ('Rose', 2)"
+        )
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO plants (name, watering_interval_days) "
+            "VALUES ('Rose', 0)"
+        )
+
+    plant_id = database.execute(
+        "INSERT INTO plants (name, watering_interval_days) VALUES ('Rose', 7)"
+    ).lastrowid
+
+    database.execute(
+        "INSERT INTO watering_logs (scope, plant_id) VALUES (?, ?)",
+        ("plant", plant_id),
+    )
+    database.execute(
+        "INSERT INTO watering_logs (scope, zone) VALUES (?, ?)",
+        ("zone", "North"),
+    )
+    database.execute(
+        "INSERT INTO watering_logs (scope) VALUES (?)",
+        ("garden",),
+    )
+
+    invalid_scopes = [
+        ("plant", None, None),
+        ("plant", plant_id, "North"),
+        ("zone", plant_id, None),
+        ("zone", None, None),
+        ("garden", plant_id, None),
+        ("garden", None, "North"),
+        ("unknown", None, None),
+    ]
+    for scope, linked_plant_id, zone in invalid_scopes:
+        with pytest.raises(sqlite3.IntegrityError):
+            database.execute(
+                "INSERT INTO watering_logs (scope, plant_id, zone) "
+                "VALUES (?, ?, ?)",
+                (scope, linked_plant_id, zone),
+            )
+
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO watering_logs (scope, plant_id) VALUES (?, ?)",
+            ("plant", plant_id + 100),
+        )
+
+
+def test_alert_state_is_unique_and_weather_cache_keeps_raw_payload(database):
+    """Enforce unique alert keys and preserve cached payload text."""
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO alert_state (condition_key) VALUES ('   ')"
+        )
+    database.execute(
+        "INSERT INTO alert_state (condition_key) VALUES (?)",
+        ("frost:2026-12-16",),
+    )
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO alert_state (condition_key) VALUES (?)",
+            ("frost:2026-12-16",),
+        )
+
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO weather_cache "
+            "(provider_id, retrieved_at, payload) VALUES (' ', ?, ?)",
+            ("2026-12-16T12:00:00Z", "{}"),
+        )
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO weather_cache (provider_id, retrieved_at) "
+            "VALUES (?, ?)",
+            ("weather-source", "2026-12-16T12:00:00Z"),
+        )
+
+    raw_payload = '{"forecast":[{"temperature":-1}]}'
+    database.execute(
+        "INSERT INTO weather_cache (provider_id, retrieved_at, payload) "
+        "VALUES (?, ?, ?)",
+        ("weather-source", "2026-12-16T12:00:00Z", raw_payload),
+    )
+    stored_payload = database.execute(
+        "SELECT payload FROM weather_cache WHERE provider_id = ?",
+        ("weather-source",),
+    ).fetchone()
+
+    assert stored_payload == (raw_payload,)
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO weather_cache "
+            "(provider_id, retrieved_at, payload) VALUES (?, ?, ?)",
+            ("weather-source", "2026-12-16T13:00:00Z", "{}"),
+        )
+
+
+def test_initialize_schema_is_idempotent_and_preserves_data(database):
+    """Keep existing data when schema initialization runs again."""
+    database.execute(
+        "INSERT INTO plants (name, watering_interval_days) "
+        "VALUES ('Lavender', 10)"
+    )
+    initial_plant = database.execute("SELECT id, name FROM plants").fetchone()
+
+    initialize_schema(database)
+
+    assert (
+        database.execute("SELECT id, name FROM plants").fetchone()
+        == initial_plant
+    )
+    assert database.execute("PRAGMA user_version").fetchone() == (1,)
+
+
+def test_initialize_schema_rejects_newer_version_without_modification(
+    tmp_path,
+):
+    """Reject a newer schema version before creating or changing tables."""
+    connection = connect(tmp_path / "future.db")
+    connection.execute("CREATE TABLE preserved (value TEXT)")
+    connection.execute("PRAGMA user_version = 2")
+
+    try:
+        with pytest.raises(UnsupportedSchemaVersionError):
+            initialize_schema(connection)
+
+        table_names = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master "
+                "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+        assert table_names == {"preserved"}
+        assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+    finally:
+        connection.close()
