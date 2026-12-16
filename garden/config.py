@@ -1,0 +1,41 @@
+"""Environment-backed application configuration."""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+class ConfigurationError(ValueError):
+    """Raised when required application configuration is invalid."""
+
+
+@dataclass(frozen=True)
+class Config:
+    """Validated application configuration."""
+
+    database_path: Path
+
+
+def load_config() -> Config:
+    """Load and validate application configuration from the environment.
+
+    Returns:
+        The validated application configuration.
+
+    Raises:
+        ConfigurationError: If the database path is missing, blank, or a
+            directory.
+    """
+    raw_database_path = os.environ.get("GARDEN_DATABASE_PATH")
+    if raw_database_path is None or not raw_database_path.strip():
+        raise ConfigurationError(
+            "GARDEN_DATABASE_PATH must be set to a non-blank file path."
+        )
+
+    database_path = Path(raw_database_path)
+    if database_path.is_dir():
+        raise ConfigurationError(
+            "GARDEN_DATABASE_PATH must be a file path, not a directory."
+        )
+
+    return Config(database_path=database_path)
