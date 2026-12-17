@@ -32,5 +32,5 @@
 
 - [x] Task: Record the approved single-process initialization scope and preserve the historical task-commit deviation without rewriting history. [host-integration] b96e13f
 - [x] Task: Reject transient and `.env` database destinations, test those failures, and correct the existing plant-constraint tests. [backend-logic] f11edb0
-- [ ] Task: Ignore environment-file variants while retaining the tracked example, and verify Git's ignore behavior. [host-integration]
+- [x] Task: Ignore environment-file variants while retaining the tracked example, and verify Git's ignore behavior. [host-integration] b26eda8
 - [ ] Task: Align changed Python imports with the confirmed module-import style and verify that rule. [backend-logic]
