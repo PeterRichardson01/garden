@@ -13,6 +13,7 @@ Establish a runnable, tested Python 3.11 foundation for Garden Weather & Action 
 - Use `python -m venv .venv` followed by `.venv\Scripts\python -m pip install -r requirements-dev.txt` on Windows, or `.venv/bin/python -m pip install -r requirements-dev.txt` on Raspberry Pi OS.
 - Implement typed configuration that reads `GARDEN_DATABASE_PATH` from the environment, rejects a missing, blank, or directory path with a clear non-zero-error message, and never reads or writes a `.env` file at runtime.
 - Provide `python -m garden.bootstrap`, which loads configuration, creates missing parent directories, opens the configured SQLite database, and safely initializes the schema. Repeated successful invocations must preserve data and succeed.
+- Initialization assumes one process at a time. If processes initialize the same database concurrently, one may fail; retrying after the successful initialization must work without losing committed data.
 - Initialize and version the SQLite schema with these tables:
   - `plants`: identity, required name, optional zone, frost-sensitivity flag, watering interval, last-watered timestamp, and audit timestamps.
   - `watering_logs`: timestamped watering events for exactly one scope—plant, zone, or whole garden—with constraints that preserve the chosen scope and an optional linked plant where applicable.
