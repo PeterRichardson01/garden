@@ -68,6 +68,26 @@ def test_load_config_rejects_dotenv_database(monkeypatch, tmp_path):
         garden_config.load_config()
 
 
+@pytest.mark.parametrize(
+    ("database_name", "resolved_name"),
+    [(".env", "data.db"), ("alias.db", ".env")],
+)
+def test_load_config_rejects_dotenv_symlink_name(
+    monkeypatch, tmp_path, database_name, resolved_name
+):
+    """Reject both .env symlink names and aliases pointing to .env."""
+    database_path = tmp_path / database_name
+    monkeypatch.setenv("GARDEN_DATABASE_PATH", str(database_path))
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            pathlib.Path, "resolve", lambda self: tmp_path / resolved_name
+        )
+        with pytest.raises(
+            garden_config.ConfigurationError, match="GARDEN_DATABASE_PATH"
+        ):
+            garden_config.load_config()
+
+
 def test_load_config_does_not_read_dotenv_file(monkeypatch, tmp_path):
     """Do not load runtime configuration from a .env file."""
     monkeypatch.chdir(tmp_path)

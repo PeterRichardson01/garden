@@ -37,8 +37,10 @@ def load_config() -> Config:
         raise ConfigurationError(
             "GARDEN_DATABASE_PATH must name a persistent database file."
         )
-    if os.path.normcase(database_path.resolve().name) == os.path.normcase(
-        ".env"
+    dotenv_name = os.path.normcase(".env")
+    if (
+        os.path.normcase(database_path.name) == dotenv_name
+        or os.path.normcase(database_path.resolve().name) == dotenv_name
     ):
         raise ConfigurationError(
             "GARDEN_DATABASE_PATH must not refer to a .env file."
