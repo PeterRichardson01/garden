@@ -1,0 +1,12 @@
+{
+    "id":  "foundation-service_20261216",
+    "title":  "Foundation Service",
+    "type":  "MVP",
+    "status":  "archived",
+    "createdAt":  "2026-12-16T20:24:27.7960257Z",
+    "updatedAt":  "2026-12-16T20:24:27.7960257Z",
+    "worktreePath":  ".worktrees/foundation-service_20261216",
+    "branch":  "track/foundation-service_20261216",
+    "baseBranch":  "main",
+    "baseRef":  "3f496e66f9819d0c0f1156491bdd6ccfe428f24e"
+}

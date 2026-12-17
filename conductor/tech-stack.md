@@ -2,7 +2,7 @@
 
 ## Runtime and Language
 
-- **Language:** Python (version not yet selected)
+- **Language:** Python `>=3.11`; verified with Python 3.11.9 on Windows
 - **Runtime host:** Raspberry Pi OS (64-bit) on a Raspberry Pi
 - **Service model:** One headless, asynchronous Python process
 
@@ -21,15 +21,23 @@
 
 ## Versions and Configuration Status
 
-Python, `discord.py`, weather-provider, deployment choice, dependency manager, and test/lint/format tooling have not yet been selected or committed.
+- **Python:** `>=3.11` (project requirement); development verified on 3.11.9.
+- **Development tools:** pytest 9.2.0, Ruff 0.17.7, pre-commit 4.7.0, and pip-audit 2.10.1, pinned in `requirements-dev.txt`.
+- **Application integrations:** `discord.py`, weather provider, and deployment choice remain unselected; integrations are outside the Foundation Service track.
 
 ## Verification Commands
 
-No executable verification configuration or commands were found in the repository. The following categories are deferred and not verified; they are not required until the Python version, dependency manager, and project tooling are selected and explicitly adopted.
+Run commands from the repository root after installing `requirements-dev.txt`.
+On Raspberry Pi OS, replace `.venv\Scripts\python` with `.venv/bin/python`.
 
-| Category | Command | Working directory / scope | When | Status | Notes |
+| Category | Command | Working directory / scope | When | Status | Verified outcome / notes |
 | --- | --- | --- | --- | --- | --- |
-| Formatting | Not recorded | Repository root / project | Task | deferred | No formatter or configuration exists. Select a supported Python version and formatter, then approve installation and configuration. |
-| Linting | Not recorded | Repository root / project | Task | deferred | No linter or configuration exists. Select the Python tooling and approve its adoption. |
-| Type checking / compilation | Not recorded | Repository root / project | Task | deferred | No Python version, dependency environment, or type-checker configuration exists. |
-| Tests | Not recorded | Repository root / project | Track review | deferred | No test framework, test files, or test command exists. Establish the dependency environment and test configuration first. |
+| Formatting | `.venv\Scripts\python -m ruff format --check .` | Repository root / project | Task and phase checkpoint | required | Passed 2026-12-16; 21 files already formatted. |
+| Linting | `.venv\Scripts\python -m ruff check .` | Repository root / project | Task and phase checkpoint | required | Passed 2026-12-16. |
+| Type checking / compilation | Not configured | Repository root / project | Track review | deferred | No separate type checker is included in this track. |
+| Tests | `.venv\Scripts\python -m pytest` | Repository root / project | Task, phase checkpoint, and track review | required | Passed 2026-12-16; 17 tests passed. |
+| Dependency audit | `.venv\Scripts\python -m pip_audit --strict --no-deps -r requirements-dev.txt` | Repository root / pinned direct requirements | Task, phase checkpoint, and track review | required | Passed 2026-12-16; no known vulnerabilities found. `--no-deps` excludes transitive dependencies; pip-audit warned that pins are not hash-locked. |
+| Staged secret scan | Installed pre-commit hook using Gitleaks v8.30.1 | Repository root / staged Git content | Every commit | required | Staged-content scans passed during implementation commits. |
+
+The GitHub Actions security workflow is configured to run on pushes and pull
+requests. Its hosted execution has not been verified from this local worktree.
