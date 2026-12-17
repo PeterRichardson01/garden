@@ -88,6 +88,21 @@ def test_load_config_rejects_dotenv_symlink_name(
             garden_config.load_config()
 
 
+def test_load_config_reports_symlink_resolution_loop(monkeypatch, tmp_path):
+    """Convert path-resolution loops into a clear configuration error."""
+    monkeypatch.setenv("GARDEN_DATABASE_PATH", str(tmp_path / "alias.db"))
+    with monkeypatch.context() as patch:
+
+        def raise_loop(self):
+            raise RuntimeError("Symlink loop")
+
+        patch.setattr(pathlib.Path, "resolve", raise_loop)
+        with pytest.raises(
+            garden_config.ConfigurationError, match="GARDEN_DATABASE_PATH"
+        ):
+            garden_config.load_config()
+
+
 def test_load_config_does_not_read_dotenv_file(monkeypatch, tmp_path):
     """Do not load runtime configuration from a .env file."""
     monkeypatch.chdir(tmp_path)

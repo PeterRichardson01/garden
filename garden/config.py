@@ -38,10 +38,17 @@ def load_config() -> Config:
             "GARDEN_DATABASE_PATH must name a persistent database file."
         )
     dotenv_name = os.path.normcase(".env")
-    if (
-        os.path.normcase(database_path.name) == dotenv_name
-        or os.path.normcase(database_path.resolve().name) == dotenv_name
-    ):
+    if os.path.normcase(database_path.name) == dotenv_name:
+        raise ConfigurationError(
+            "GARDEN_DATABASE_PATH must not refer to a .env file."
+        )
+    try:
+        resolved_name = os.path.normcase(database_path.resolve().name)
+    except (OSError, RuntimeError) as error:
+        raise ConfigurationError(
+            "GARDEN_DATABASE_PATH could not be resolved."
+        ) from error
+    if resolved_name == dotenv_name:
         raise ConfigurationError(
             "GARDEN_DATABASE_PATH must not refer to a .env file."
         )
