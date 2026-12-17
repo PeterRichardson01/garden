@@ -15,3 +15,7 @@ A shared household that collectively manages a personal garden and uses Discord 
 ## Core Value
 
 Deliver actionable, low-noise Discord alerts for frost risk, anticipated rain, and watering needs. Household members can manage the plant inventory and mark plants or areas watered directly from Discord, while cooldowns prevent duplicate reminders.
+
+## Version 1 Scope
+
+See the [Version 1 Project Description](./description_v1.md) for the detailed capabilities and system architecture.

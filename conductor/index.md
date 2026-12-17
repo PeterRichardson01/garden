@@ -3,6 +3,7 @@
 ## Definition
 
 - [Product Definition](./product.md)
+- [Version 1 Project Description](./description_v1.md)
 - [Product Guidelines](./product-guidelines.md)
 - [Tech Stack](./tech-stack.md)
 
