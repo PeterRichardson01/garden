@@ -2,7 +2,7 @@
 
 ## Active
 
-- [ ] **Track: Foundation Service** *Link: [tracks/foundation-service_20261216/plan.md](./tracks/foundation-service_20261216/plan.md)*
+- [x] **Track: Foundation Service** *Link: [tracks/foundation-service_20261216/plan.md](./tracks/foundation-service_20261216/plan.md)*
 
 ## Blocked
 
