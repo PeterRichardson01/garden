@@ -1,19 +1,19 @@
 """Environment-backed application configuration."""
 
+import dataclasses
 import os
-from dataclasses import dataclass
-from pathlib import Path
+import pathlib
 
 
 class ConfigurationError(ValueError):
     """Raised when required application configuration is invalid."""
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Config:
     """Validated application configuration."""
 
-    database_path: Path
+    database_path: pathlib.Path
 
 
 def load_config() -> Config:
@@ -32,7 +32,7 @@ def load_config() -> Config:
             "GARDEN_DATABASE_PATH must be set to a non-blank file path."
         )
 
-    database_path = Path(raw_database_path)
+    database_path = pathlib.Path(raw_database_path)
     if str(database_path) == ":memory:":
         raise ConfigurationError(
             "GARDEN_DATABASE_PATH must name a persistent database file."

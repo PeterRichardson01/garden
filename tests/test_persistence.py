@@ -4,18 +4,14 @@ import sqlite3
 
 import pytest
 
-from garden.persistence import (
-    UnsupportedSchemaVersionError,
-    connect,
-    initialize_schema,
-)
+import garden.persistence
 
 
 @pytest.fixture
 def database(tmp_path):
     """Provide a database initialized with the current schema."""
-    connection = connect(tmp_path / "garden.db")
-    initialize_schema(connection)
+    connection = garden.persistence.connect(tmp_path / "garden.db")
+    garden.persistence.initialize_schema(connection)
     yield connection
     connection.close()
 
@@ -26,7 +22,7 @@ def test_connect_creates_database_and_enables_foreign_keys_each_time(
     """Create the database file and enforce foreign keys on every connection."""
     database_path = tmp_path / "garden.db"
 
-    first_connection = connect(database_path)
+    first_connection = garden.persistence.connect(database_path)
     try:
         assert database_path.is_file()
         assert first_connection.execute("PRAGMA foreign_keys").fetchone() == (
@@ -35,7 +31,7 @@ def test_connect_creates_database_and_enables_foreign_keys_each_time(
     finally:
         first_connection.close()
 
-    second_connection = connect(database_path)
+    second_connection = garden.persistence.connect(database_path)
     try:
         assert second_connection.execute("PRAGMA foreign_keys").fetchone() == (
             1,
@@ -214,7 +210,7 @@ def test_initialize_schema_is_idempotent_and_preserves_data(database):
     )
     initial_plant = database.execute("SELECT id, name FROM plants").fetchone()
 
-    initialize_schema(database)
+    garden.persistence.initialize_schema(database)
 
     assert (
         database.execute("SELECT id, name FROM plants").fetchone()
@@ -227,13 +223,13 @@ def test_initialize_schema_rejects_newer_version_without_modification(
     tmp_path,
 ):
     """Reject a newer schema version before creating or changing tables."""
-    connection = connect(tmp_path / "future.db")
+    connection = garden.persistence.connect(tmp_path / "future.db")
     connection.execute("CREATE TABLE preserved (value TEXT)")
     connection.execute("PRAGMA user_version = 2")
 
     try:
-        with pytest.raises(UnsupportedSchemaVersionError):
-            initialize_schema(connection)
+        with pytest.raises(garden.persistence.UnsupportedSchemaVersionError):
+            garden.persistence.initialize_schema(connection)
 
         table_names = {
             row[0]

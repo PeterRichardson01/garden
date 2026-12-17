@@ -3,12 +3,8 @@
 import sqlite3
 import sys
 
-from garden.config import ConfigurationError, load_config
-from garden.persistence import (
-    UnsupportedSchemaVersionError,
-    connect,
-    initialize_schema,
-)
+import garden.config
+import garden.persistence
 
 
 def main() -> int:
@@ -18,18 +14,18 @@ def main() -> int:
         0 on success, or 1 when configuration or database setup fails.
     """
     try:
-        config = load_config()
+        config = garden.config.load_config()
         config.database_path.parent.mkdir(parents=True, exist_ok=True)
-        connection = connect(config.database_path)
+        connection = garden.persistence.connect(config.database_path)
         try:
-            initialize_schema(connection)
+            garden.persistence.initialize_schema(connection)
         finally:
             connection.close()
     except (
-        ConfigurationError,
+        garden.config.ConfigurationError,
         OSError,
         sqlite3.Error,
-        UnsupportedSchemaVersionError,
+        garden.persistence.UnsupportedSchemaVersionError,
     ) as error:
         print(f"Bootstrap failed: {error}", file=sys.stderr)
         return 1
