@@ -28,7 +28,7 @@
 - Backend-logic tasks follow the workflow’s strict test-first loop. Tooling, hook, CI, and verification tasks are host/tool integration work; their evidence is actual commands and results.
 - No phase has a manual checkpoint because the track has no end-to-end flow or UI/API combination.
 
-## Review Fixes [checkpoint: a6db73a]
+## Review Fixes [checkpoint: fd181aa]
 
 - [x] Task: Record the approved single-process initialization scope and preserve the historical task-commit deviation without rewriting history. [host-integration] b96e13f
 - [x] Task: Reject transient and `.env` database destinations, test those failures, and correct the existing plant-constraint tests. [backend-logic] f11edb0
