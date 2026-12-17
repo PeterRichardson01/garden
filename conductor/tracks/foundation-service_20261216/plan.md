@@ -27,3 +27,10 @@
 - The pre-commit hook will reference Gitleaks `v8.30.1`. Gitleaks scans only what it can inspect and pip-audit reports known dependency vulnerabilities; neither guarantees an uncompromised application or replaces revocation and rotation after an exposure.
 - Backend-logic tasks follow the workflow’s strict test-first loop. Tooling, hook, CI, and verification tasks are host/tool integration work; their evidence is actual commands and results.
 - No phase has a manual checkpoint because the track has no end-to-end flow or UI/API combination.
+
+## Review Fixes
+
+- [x] Task: Record the approved single-process initialization scope and preserve the historical task-commit deviation without rewriting history. [host-integration] b96e13f
+- [ ] Task: Reject transient and `.env` database destinations, test those failures, and correct the existing plant-constraint tests. [backend-logic]
+- [ ] Task: Ignore environment-file variants while retaining the tracked example, and verify Git's ignore behavior. [host-integration]
+- [ ] Task: Align changed Python imports with the confirmed module-import style and verify that rule. [backend-logic]
