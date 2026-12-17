@@ -34,3 +34,4 @@
 - [x] Task: Reject transient and `.env` database destinations, test those failures, and correct the existing plant-constraint tests. [backend-logic] f11edb0
 - [x] Task: Ignore environment-file variants while retaining the tracked example, and verify Git's ignore behavior. [host-integration] b26eda8
 - [x] Task: Align changed Python imports with the confirmed module-import style and verify that rule. [backend-logic] 5603a99
+- [x] Task: Reject an `.env` database path even when it resolves to another filename. [backend-logic] a6db73a
