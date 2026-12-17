@@ -43,6 +43,23 @@ def test_load_config_rejects_directory_database_path(monkeypatch, tmp_path):
         load_config()
 
 
+@pytest.mark.parametrize("value", [":memory:", "./:memory:"])
+def test_load_config_rejects_transient_database(monkeypatch, value):
+    """Reject SQLite's special in-memory database destination."""
+    monkeypatch.setenv("GARDEN_DATABASE_PATH", value)
+
+    with pytest.raises(ConfigurationError, match="GARDEN_DATABASE_PATH"):
+        load_config()
+
+
+def test_load_config_rejects_dotenv_database(monkeypatch, tmp_path):
+    """Do not permit a .env file to be used as a database."""
+    monkeypatch.setenv("GARDEN_DATABASE_PATH", str(tmp_path / ".env"))
+
+    with pytest.raises(ConfigurationError, match="GARDEN_DATABASE_PATH"):
+        load_config()
+
+
 def test_load_config_does_not_read_dotenv_file(monkeypatch, tmp_path):
     """Do not load runtime configuration from a .env file."""
     monkeypatch.chdir(tmp_path)

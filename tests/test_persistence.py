@@ -100,10 +100,15 @@ def test_schema_constraints_preserve_plant_and_watering_scopes(database):
     with pytest.raises(sqlite3.IntegrityError):
         database.execute("INSERT INTO plants (zone) VALUES ('North')")
     with pytest.raises(sqlite3.IntegrityError):
-        database.execute("INSERT INTO plants (name) VALUES ('   ')")
+        database.execute(
+            "INSERT INTO plants (name, watering_interval_days) "
+            "VALUES ('   ', 7)"
+        )
     with pytest.raises(sqlite3.IntegrityError):
         database.execute(
-            "INSERT INTO plants (name, frost_sensitive) VALUES ('Rose', 2)"
+            "INSERT INTO plants "
+            "(name, frost_sensitive, watering_interval_days) "
+            "VALUES ('Rose', 2, 7)"
         )
     with pytest.raises(sqlite3.IntegrityError):
         database.execute(

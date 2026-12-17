@@ -11,7 +11,7 @@ Establish a runnable, tested Python 3.11 foundation for Garden Weather & Action 
 - Add `.gitignore` entries for virtual environments, Python caches, test/format caches, local databases, and `.env` files. Add `.env.example` documenting the required `GARDEN_DATABASE_PATH` without secrets.
 - Add `requirements-dev.txt` with exact development-tool pins: `pytest==9.2.0`, `ruff==0.17.7`, `pre-commit==4.7.0`, and `pip-audit==2.10.1`.
 - Use `python -m venv .venv` followed by `.venv\Scripts\python -m pip install -r requirements-dev.txt` on Windows, or `.venv/bin/python -m pip install -r requirements-dev.txt` on Raspberry Pi OS.
-- Implement typed configuration that reads `GARDEN_DATABASE_PATH` from the environment, rejects a missing, blank, or directory path with a clear non-zero-error message, and never reads or writes a `.env` file at runtime.
+- Implement typed configuration that reads `GARDEN_DATABASE_PATH` from the environment, rejects a missing, blank, directory, transient SQLite `:memory:`, or `.env` destination with a clear non-zero-error message, and never reads or writes a `.env` file at runtime.
 - Provide `python -m garden.bootstrap`, which loads configuration, creates missing parent directories, opens the configured SQLite database, and safely initializes the schema. Repeated successful invocations must preserve data and succeed.
 - Initialization assumes one process at a time. If processes initialize the same database concurrently, one may fail; retrying after the successful initialization must work without losing committed data.
 - Initialize and version the SQLite schema with these tables:

@@ -47,6 +47,24 @@ def test_main_reports_configuration_errors(capsys, monkeypatch):
     assert "GARDEN_DATABASE_PATH" in capsys.readouterr().err
 
 
+def test_main_rejects_transient_database(capsys, monkeypatch):
+    """Never report successful bootstrap for a transient database."""
+    monkeypatch.setenv("GARDEN_DATABASE_PATH", ":memory:")
+
+    assert main() == 1
+    assert "GARDEN_DATABASE_PATH" in capsys.readouterr().err
+
+
+def test_main_does_not_create_dotenv_database(capsys, monkeypatch, tmp_path):
+    """Reject .env destinations before creating a database."""
+    database_path = tmp_path / ".env"
+    monkeypatch.setenv("GARDEN_DATABASE_PATH", str(database_path))
+
+    assert main() == 1
+    assert "GARDEN_DATABASE_PATH" in capsys.readouterr().err
+    assert not database_path.exists()
+
+
 def test_main_rejects_newer_schema_without_changing_it(
     capsys, monkeypatch, tmp_path
 ):
