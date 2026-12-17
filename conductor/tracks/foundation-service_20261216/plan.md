@@ -36,3 +36,4 @@
 - [x] Task: Align changed Python imports with the confirmed module-import style and verify that rule. [backend-logic] 5603a99
 - [x] Task: Reject an `.env` database path even when it resolves to another filename. [backend-logic] a6db73a
 - [x] Task: Ensure the import-style check accepts valid relative submodule imports. [backend-logic] fd181aa
+- [x] Task: Report a database-path symlink loop as a clear configuration error. [backend-logic] b830984
