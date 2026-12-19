@@ -350,6 +350,7 @@ class _AddTypeModal(discord.ui.Modal):
             interaction,
             self._flows,
             response,
+            context,
             ephemeral=not _is_configured_channel(
                 context,
                 self._server_id,
@@ -442,6 +443,7 @@ class _EditTypeModal(discord.ui.Modal):
             interaction,
             self._flows,
             response,
+            context,
             ephemeral=not _is_configured_channel(
                 context,
                 self._server_id,

@@ -16,6 +16,29 @@ SERVER_ID = 123
 CHANNEL_ID = 456
 
 
+class FakeInteraction:
+    """Capture modal replies without opening a Discord connection."""
+
+    def __init__(self):
+        self.user = types.SimpleNamespace(id=789)
+        self.guild_id = SERVER_ID
+        self.channel_id = CHANNEL_ID
+        self.sent_messages = []
+        self.response = self.Response(self.sent_messages)
+
+    class Response:
+        """Capture the initial interaction response."""
+
+        def __init__(self, sent_messages):
+            self.sent_messages = sent_messages
+
+        def is_done(self):
+            return False
+
+        async def send_message(self, message, **_kwargs):
+            self.sent_messages.append(message)
+
+
 def make_client(tmp_path):
     """Create a bot client without starting a network connection."""
     connection = garden.persistence.connect(tmp_path / "garden.db")
@@ -112,6 +135,51 @@ def test_add_and_edit_modals_have_guided_and_prefilled_fields(tmp_path):
             "7",
             "2026-12-16",
             "no",
+        ]
+    finally:
+        connection.close()
+
+
+def test_add_and_edit_modal_submissions_send_success_responses(tmp_path):
+    """Submit both guided forms through the command flow and reply normally."""
+    client, connection = make_client(tmp_path)
+    add_modal = garden.discord_app._AddTypeModal(
+        client._flows,
+        "Peach trees",
+        SERVER_ID,
+        CHANNEL_ID,
+    )
+    add_modal.count._value = "2"
+    add_modal.interval._value = "7"
+    add_modal.last_watered._value = "2026-12-16"
+    add_modal.frost_sensitive._value = "no"
+    add_interaction = FakeInteraction()
+
+    edit_interaction = FakeInteraction()
+    try:
+        asyncio.run(add_modal.on_submit(add_interaction))
+        created = garden.inventory.list_types(connection)[0]
+        edit_modal = garden.discord_app._EditTypeModal(
+            client._flows,
+            created,
+            SERVER_ID,
+            CHANNEL_ID,
+        )
+        edit_modal.name._value = "Peach trees"
+        edit_modal.count._value = "4"
+        edit_modal.interval._value = "9"
+        edit_modal.last_watered._value = "2026-12-17"
+        edit_modal.frost_sensitive._value = "yes"
+
+        asyncio.run(edit_modal.on_submit(edit_interaction))
+
+        assert add_interaction.sent_messages == [
+            "Added Peach trees: 2 plants; water every 7 days; "
+            "frost-sensitive: no; last watered: 2026-12-16."
+        ]
+        assert edit_interaction.sent_messages == [
+            "Updated Peach trees: 4 plants; water every 9 days; "
+            "frost-sensitive: yes; last watered: 2026-12-17."
         ]
     finally:
         connection.close()
