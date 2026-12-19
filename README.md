@@ -48,17 +48,24 @@ $env:DISCORD_CHANNEL_ID = "<private-channel-id>"
 
 ## Start and operate the bot
 
-Initialize the database explicitly when desired:
+The launcher loads `.env` from the current checkout or the primary checkout,
+validates configuration, initializes the database, and starts the bot. It
+does not print environment values. From the track worktree on Windows:
 
-```text
-python -m garden.bootstrap
+```powershell
+..\..\.venv\Scripts\python.exe scripts\start_garden.py
 ```
 
-Start the bot in the foreground:
+To validate configuration without initializing the database or connecting to
+Discord:
 
-```text
-python -m garden.bot
+```powershell
+..\..\.venv\Scripts\python.exe scripts\start_garden.py --validate-only
 ```
+
+The individual commands remain available: `python -m garden.bootstrap`
+initializes the database, and `python -m garden.bot` starts the bot when the
+required variables are already set in the process environment.
 
 The bot registers its slash commands for the configured server at startup and
 processes inventory commands only in the configured private channel. Keep the
