@@ -28,6 +28,16 @@ If a task doesn't cleanly fit one of these, the agent should flag it
 in `plan.md` with `[needs classification]` and ask the user, rather
 than guessing.
 
+## Verification environments in worktrees
+
+When a track worktree has no local `.venv`, check the primary checkout's
+`.venv` before reporting required Python checks as unavailable. Find the
+primary checkout with `git worktree list`, then invoke its interpreter while
+keeping the track worktree as the working directory so checks run against the
+track's files. With the default `.worktrees/<track-id>` layout, the primary
+checkout is two directories up. Do not install or change dependencies without
+the user's approval.
+
 ## The strict test-first loop
 
 For any task enforced as test-first:
