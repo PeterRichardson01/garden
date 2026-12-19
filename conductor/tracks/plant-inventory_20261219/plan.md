@@ -6,7 +6,7 @@
 - [x] Task: Implement transactional inventory, watering history, and confirmed deletion operations [backend-logic] 34149a8
 
 ## Phase 2: Command behavior
-- [ ] Task: Implement and test Discord-independent command flows, confirmations, permissions, and response formatting [backend-logic]
+- [x] Task: Implement and test Discord-independent command flows, confirmations, permissions, and response formatting [backend-logic] f0731e7
 
 ## Phase 3: Discord integration
 - [ ] Task: Add bot configuration and startup, dependency, and operating documentation [backend-logic]
