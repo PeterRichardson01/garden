@@ -1,6 +1,6 @@
 # Implementation Plan
 
-## Phase 1: Data foundation
+## Phase 1: Data foundation [checkpoint: 34149a8]
 - [x] Task: Update the fresh SQLite schema and reject incompatible databases without modifying them [backend-logic] 07f6c8d
 - [x] Task: Implement type validation, normalized uniqueness, and similar-name matching [backend-logic] 33cb435
 - [x] Task: Implement transactional inventory, watering history, and confirmed deletion operations [backend-logic] 34149a8
