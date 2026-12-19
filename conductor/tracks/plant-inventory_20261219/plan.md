@@ -1,0 +1,16 @@
+# Implementation Plan
+
+## Phase 1: Data foundation
+- [ ] Task: Update the fresh SQLite schema and reject incompatible databases without modifying them [backend-logic]
+- [ ] Task: Implement type validation, normalized uniqueness, and similar-name matching [backend-logic]
+- [ ] Task: Implement transactional inventory, watering history, and confirmed deletion operations [backend-logic]
+
+## Phase 2: Command behavior
+- [ ] Task: Implement and test Discord-independent command flows, confirmations, permissions, and response formatting [backend-logic]
+
+## Phase 3: Discord integration
+- [ ] Task: Add bot configuration and startup, dependency, and operating documentation [backend-logic]
+- [ ] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration]
+
+## Phase 4: Live Discord verification [manual-checkpoint]
+- [ ] Task: Exercise and document the approved Discord flows in the private channel [e2e-flow]
