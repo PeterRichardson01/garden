@@ -8,7 +8,7 @@
 ## Phase 2: Command behavior [checkpoint: f0731e7]
 - [x] Task: Implement and test Discord-independent command flows, confirmations, permissions, and response formatting [backend-logic] f0731e7
 
-## Phase 3: Discord integration
+## Phase 3: Discord integration [checkpoint: 6c074d7]
 - [x] Task: Add bot configuration and startup, dependency, and operating documentation [backend-logic] a7baf14
 - [x] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration] 6c074d7
 
