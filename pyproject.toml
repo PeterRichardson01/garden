@@ -7,7 +7,7 @@ name = "garden-weather-alert"
 version = "0.1.0"
 description = "Garden weather and action alerter"
 requires-python = ">=3.11"
-dependencies = ["discord.py>=2.4,<3.0"]
+dependencies = ["discord.py>=2.7,<3.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
