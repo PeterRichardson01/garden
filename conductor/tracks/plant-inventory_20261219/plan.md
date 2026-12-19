@@ -1,7 +1,7 @@
 # Implementation Plan
 
 ## Phase 1: Data foundation
-- [ ] Task: Update the fresh SQLite schema and reject incompatible databases without modifying them [backend-logic]
+- [x] Task: Update the fresh SQLite schema and reject incompatible databases without modifying them [backend-logic] 07f6c8d
 - [ ] Task: Implement type validation, normalized uniqueness, and similar-name matching [backend-logic]
 - [ ] Task: Implement transactional inventory, watering history, and confirmed deletion operations [backend-logic]
 
