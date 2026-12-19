@@ -9,7 +9,7 @@
 - [x] Task: Implement and test Discord-independent command flows, confirmations, permissions, and response formatting [backend-logic] f0731e7
 
 ## Phase 3: Discord integration
-- [ ] Task: Add bot configuration and startup, dependency, and operating documentation [backend-logic]
+- [x] Task: Add bot configuration and startup, dependency, and operating documentation [backend-logic] a7baf14
 - [ ] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration]
 
 ## Phase 4: Live Discord verification [manual-checkpoint]
