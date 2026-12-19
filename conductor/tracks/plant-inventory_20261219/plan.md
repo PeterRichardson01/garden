@@ -3,7 +3,7 @@
 ## Phase 1: Data foundation
 - [x] Task: Update the fresh SQLite schema and reject incompatible databases without modifying them [backend-logic] 07f6c8d
 - [x] Task: Implement type validation, normalized uniqueness, and similar-name matching [backend-logic] 33cb435
-- [ ] Task: Implement transactional inventory, watering history, and confirmed deletion operations [backend-logic]
+- [x] Task: Implement transactional inventory, watering history, and confirmed deletion operations [backend-logic] 34149a8
 
 ## Phase 2: Command behavior
 - [ ] Task: Implement and test Discord-independent command flows, confirmations, permissions, and response formatting [backend-logic]
