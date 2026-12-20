@@ -66,6 +66,23 @@ def test_list_shows_actionable_empty_state(database, context):
     assert result.mentions_disabled is True
 
 
+def test_list_formats_profiles_in_an_aligned_monospace_table(database, context):
+    """Display plant details in aligned table columns."""
+    create_type(database, "Apple")
+    create_type(database, "Pear")
+
+    result = make_flows(database).list_types(context)
+    message = result.messages[0]
+
+    assert message.startswith("Garden inventory (2 plant types):\n```text\n")
+    assert (
+        "Plant type | Count | Water interval | Frost | Last watered" in message
+    )
+    assert "Apple      | 3     | 7 days         | No    | 2026-12-16" in message
+    assert "Pear       | 3     | 7 days         | No    | 2026-12-16" in message
+    assert message.endswith("\n```")
+
+
 def test_wrong_channel_rejects_without_revealing_inventory(database, context):
     """Reject requests outside the configured channel without listing data."""
     create_type(database, "Secret peach trees")
@@ -402,12 +419,17 @@ def test_list_formats_care_settings_and_splits_long_output(database, context):
 
     assert len(result.messages) > 1
     assert all(len(message) <= 1800 for message in result.messages)
+    assert all(message.endswith("\n```") for message in result.messages)
     output = "\n".join(result.messages)
     assert "Plant 00" in output
-    assert "40 plants" in output
-    assert "water every 7 days" in output
-    assert "frost sensitive: no" in output
-    assert "last watered: 2026-12-16" in output
+    assert "Garden inventory (40 plant types)" in output
+    assert "Plant type" in output
+    assert "Count" in output
+    assert "Water interval" in output
+    assert "Frost" in output
+    assert "7 days" in output
+    assert "No" in output
+    assert "2026-12-16" in output
 
 
 def test_autocomplete_returns_matching_names_only_in_configured_channel(

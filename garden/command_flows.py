@@ -220,17 +220,11 @@ class CommandFlows:
                 "No plant types yet. Use /plant add to add the first type."
             )
 
-        lines = [f"Garden inventory ({len(plant_types)} plant types):"]
-        for plant_type in plant_types:
-            frost_setting = "yes" if plant_type.frost_sensitive else "no"
-            lines.append(
-                f"{plant_type.name} — {plant_type.count} "
-                f"{_pluralize(plant_type.count, 'plant')}; water every "
-                f"{plant_type.watering_interval_days} days; frost sensitive: "
-                f"{frost_setting}; last watered: "
-                f"{plant_type.last_watered_at.isoformat()}"
-            )
-        return self._reply(*_split_messages(lines, MAX_MESSAGE_LENGTH))
+        messages = _format_inventory_table(
+            plant_types,
+            MAX_MESSAGE_LENGTH,
+        )
+        return self._reply(*messages)
 
     def remove_type(
         self, context: CommandContext, type_id: int
@@ -543,26 +537,81 @@ class CommandFlows:
         )
 
 
-def _pluralize(count: int, singular: str) -> str:
-    """Return a basic singular or plural label."""
-    return singular if count == 1 else f"{singular}s"
-
-
-def _split_messages(lines: list[str], maximum_length: int) -> list[str]:
-    """Pack complete lines into messages without exceeding the length limit."""
+def _format_inventory_table(
+    plant_types: list[garden.inventory.PlantType],
+    maximum_length: int,
+) -> list[str]:
+    """Render an aligned, message-sized table of care profiles."""
     messages = []
-    current_lines = []
-    current_length = 0
-    for line in lines:
-        addition_length = len(line) + (1 if current_lines else 0)
-        if current_lines and current_length + addition_length > maximum_length:
-            messages.append("\n".join(current_lines))
-            current_lines = []
-            current_length = 0
-            addition_length = len(line)
-        current_lines.append(line)
-        current_length += addition_length
+    current_types = []
+    for plant_type in plant_types:
+        candidate = current_types + [plant_type]
+        if (
+            current_types
+            and len(_render_inventory_table(candidate, len(plant_types)))
+            > maximum_length
+        ):
+            messages.append(
+                _render_inventory_table(current_types, len(plant_types))
+            )
+            current_types = [plant_type]
+        else:
+            current_types = candidate
 
-    if current_lines:
-        messages.append("\n".join(current_lines))
+    if current_types:
+        messages.append(
+            _render_inventory_table(current_types, len(plant_types))
+        )
     return messages
+
+
+def _render_inventory_table(
+    plant_types: list[garden.inventory.PlantType],
+    total_types: int,
+) -> str:
+    """Render one fenced table chunk with widths sized to its contents."""
+    headers = (
+        "Plant type",
+        "Count",
+        "Water interval",
+        "Frost",
+        "Last watered",
+    )
+    rows = []
+    for plant_type in plant_types:
+        display_name = (
+            plant_type.name.replace("\r", " ")
+            .replace("\n", " ")
+            .replace("|", "\\|")
+            .replace("`", "ˋ")
+        )
+        rows.append(
+            (
+                display_name,
+                str(plant_type.count),
+                f"{plant_type.watering_interval_days} days",
+                "Yes" if plant_type.frost_sensitive else "No",
+                plant_type.last_watered_at.isoformat(),
+            )
+        )
+
+    widths = [
+        max(len(headers[index]), *(len(row[index]) for row in rows))
+        for index in range(len(headers))
+    ]
+
+    def format_row(row: tuple[str, ...]) -> str:
+        """Pad each cell so the separators align in a monospace block."""
+        return " | ".join(
+            value.ljust(widths[index]) for index, value in enumerate(row)
+        )
+
+    table_lines = [
+        format_row(headers),
+        "-+-".join("-" * width for width in widths),
+        *(format_row(row) for row in rows),
+    ]
+    table = "\n".join(table_lines)
+    return (
+        f"Garden inventory ({total_types} plant types):\n```text\n{table}\n```"
+    )
