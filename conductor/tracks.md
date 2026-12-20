@@ -2,7 +2,7 @@
 
 ## Active
 
-- [ ] **Track: Discord plant-type inventory** *Link: [tracks/plant-inventory_20261219/plan.md](./tracks/plant-inventory_20261219/plan.md)*
+- [x] **Track: Discord plant-type inventory** *Link: [tracks/plant-inventory_20261219/plan.md](./tracks/plant-inventory_20261219/plan.md)*
 
 ## Blocked
 
