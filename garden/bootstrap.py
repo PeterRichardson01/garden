@@ -25,6 +25,7 @@ def main() -> int:
         garden.config.ConfigurationError,
         OSError,
         sqlite3.Error,
+        garden.persistence.IncompatibleDatabaseError,
         garden.persistence.UnsupportedSchemaVersionError,
     ) as error:
         print(f"Bootstrap failed: {error}", file=sys.stderr)

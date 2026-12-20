@@ -22,8 +22,9 @@ def test_main_creates_parent_directories_and_preserves_data(
     connection = garden.persistence.connect(database_path)
     try:
         connection.execute(
-            "INSERT INTO plants (name, watering_interval_days) "
-            "VALUES ('Tomato', 4)"
+            "INSERT INTO plant_types "
+            "(name, count, watering_interval_days, last_watered_at) "
+            "VALUES ('Tomato', 2, 4, '2026-12-16')"
         )
         connection.commit()
     finally:
@@ -33,7 +34,7 @@ def test_main_creates_parent_directories_and_preserves_data(
 
     connection = garden.persistence.connect(database_path)
     try:
-        plants = connection.execute("SELECT name FROM plants").fetchall()
+        plants = connection.execute("SELECT name FROM plant_types").fetchall()
     finally:
         connection.close()
     assert plants == [("Tomato",)]
@@ -88,6 +89,36 @@ def test_main_rejects_newer_schema_without_changing_it(
         ).fetchall()
         assert tables == [("preserved",)]
         assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+    finally:
+        connection.close()
+
+
+def test_main_rejects_incompatible_schema_without_changing_it(
+    capsys, monkeypatch, tmp_path
+):
+    """Report incompatible development databases without changing their data."""
+    database_path = tmp_path / "legacy.db"
+    connection = garden.persistence.connect(database_path)
+    connection.execute(
+        "CREATE TABLE plants (id INTEGER PRIMARY KEY, name TEXT, zone TEXT)"
+    )
+    connection.execute(
+        "INSERT INTO plants (name, zone) VALUES ('Rose', 'North')"
+    )
+    connection.execute("PRAGMA user_version = 1")
+    connection.commit()
+    connection.close()
+    monkeypatch.setenv("GARDEN_DATABASE_PATH", str(database_path))
+
+    assert garden.bootstrap.main() == 1
+    assert "fresh database path" in capsys.readouterr().err
+
+    connection = garden.persistence.connect(database_path)
+    try:
+        assert connection.execute(
+            "SELECT name, zone FROM plants"
+        ).fetchone() == ("Rose", "North")
+        assert connection.execute("PRAGMA user_version").fetchone() == (1,)
     finally:
         connection.close()
 

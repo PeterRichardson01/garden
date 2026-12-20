@@ -14,8 +14,16 @@ A shared household that collectively manages a personal garden and uses Discord 
 
 ## Core Value
 
-Deliver actionable, low-noise Discord alerts for frost risk, anticipated rain, and watering needs. Household members can manage the plant inventory and mark plants or areas watered directly from Discord, while cooldowns prevent duplicate reminders.
+Deliver actionable, low-noise Discord alerts for frost risk, anticipated rain,
+and watering needs. Household members can manage a shared inventory by plant
+type and count, then record watering for a type directly from Discord. The
+inventory does not model zones or individual plants.
 
 ## Version 1 Scope
+
+The Discord inventory interface provides `/plant add`, `/plant edit`,
+`/plant list`, `/plant remove`, and `/plant water`. Each inventory record is a
+plant type with a shared count and care profile; watering history is scoped to
+a type or the whole garden, not to a zone.
 
 See the [Version 1 Project Description](./description_v1.md) for the detailed capabilities and system architecture.

@@ -41,7 +41,7 @@ def test_connect_creates_database_and_enables_foreign_keys_each_time(
 
 
 def test_initialize_schema_creates_versioned_storage_tables(database):
-    """Create the four v1 storage tables and record the schema version."""
+    """Create plant-type storage without zones and record its version."""
     table_names = {
         row[0]
         for row in database.execute(
@@ -51,18 +51,22 @@ def test_initialize_schema_creates_versioned_storage_tables(database):
     }
 
     assert table_names == {
-        "plants",
+        "plant_types",
         "watering_logs",
         "alert_state",
         "weather_cache",
     }
     assert database.execute("PRAGMA user_version").fetchone() == (1,)
+    plant_types_sql = database.execute(
+        "SELECT sql FROM sqlite_master WHERE name = 'plant_types'"
+    ).fetchone()[0]
+    assert "AUTOINCREMENT" in plant_types_sql.upper()
 
     expected_columns = {
-        "plants": {
+        "plant_types": {
             "id",
             "name",
-            "zone",
+            "count",
             "frost_sensitive",
             "watering_interval_days",
             "last_watered_at",
@@ -72,8 +76,7 @@ def test_initialize_schema_creates_versioned_storage_tables(database):
         "watering_logs": {
             "id",
             "scope",
-            "plant_id",
-            "zone",
+            "plant_type_id",
             "watered_at",
         },
         "alert_state": {
@@ -91,65 +94,69 @@ def test_initialize_schema_creates_versioned_storage_tables(database):
         assert columns == required_columns
 
 
-def test_schema_constraints_preserve_plant_and_watering_scopes(database):
-    """Reject invalid plant data and ambiguous watering scopes."""
-    with pytest.raises(sqlite3.IntegrityError):
-        database.execute("INSERT INTO plants (zone) VALUES ('North')")
+def test_schema_constraints_preserve_type_and_garden_watering_scopes(database):
+    """Reject invalid type data and ambiguous watering scopes."""
     with pytest.raises(sqlite3.IntegrityError):
         database.execute(
-            "INSERT INTO plants (name, watering_interval_days) "
-            "VALUES ('   ', 7)"
+            "INSERT INTO plant_types (name, count, watering_interval_days) "
+            "VALUES ('Rose', 1, 7)"
         )
     with pytest.raises(sqlite3.IntegrityError):
         database.execute(
-            "INSERT INTO plants "
-            "(name, frost_sensitive, watering_interval_days) "
-            "VALUES ('Rose', 2, 7)"
+            "INSERT INTO plant_types "
+            "(name, count, watering_interval_days) VALUES ('   ', 1, 7)"
         )
     with pytest.raises(sqlite3.IntegrityError):
         database.execute(
-            "INSERT INTO plants (name, watering_interval_days) "
-            "VALUES ('Rose', 0)"
+            "INSERT INTO plant_types "
+            "(name, count, frost_sensitive, watering_interval_days) "
+            "VALUES ('Rose', 1, 2, 7)"
+        )
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO plant_types "
+            "(name, count, watering_interval_days) VALUES ('Rose', 0, 7)"
+        )
+    with pytest.raises(sqlite3.IntegrityError):
+        database.execute(
+            "INSERT INTO plant_types "
+            "(name, count, watering_interval_days) VALUES ('Rose', 1, 0)"
         )
 
-    plant_id = database.execute(
-        "INSERT INTO plants (name, watering_interval_days) VALUES ('Rose', 7)"
+    type_id = database.execute(
+        "INSERT INTO plant_types "
+        "(name, count, watering_interval_days, last_watered_at) "
+        "VALUES ('Rose', 2, 7, '2026-12-16')"
     ).lastrowid
 
     database.execute(
-        "INSERT INTO watering_logs (scope, plant_id) VALUES (?, ?)",
-        ("plant", plant_id),
+        "INSERT INTO watering_logs "
+        "(scope, plant_type_id, watered_at) VALUES (?, ?, ?)",
+        ("type", type_id, "2026-12-16"),
     )
     database.execute(
-        "INSERT INTO watering_logs (scope, zone) VALUES (?, ?)",
-        ("zone", "North"),
-    )
-    database.execute(
-        "INSERT INTO watering_logs (scope) VALUES (?)",
-        ("garden",),
+        "INSERT INTO watering_logs (scope, watered_at) VALUES (?, ?)",
+        ("garden", "2026-12-16"),
     )
 
     invalid_scopes = [
-        ("plant", None, None),
-        ("plant", plant_id, "North"),
-        ("zone", plant_id, None),
-        ("zone", None, None),
-        ("garden", plant_id, None),
-        ("garden", None, "North"),
-        ("unknown", None, None),
+        ("type", None, "2026-12-16"),
+        ("garden", type_id, "2026-12-16"),
+        ("unknown", None, "2026-12-16"),
     ]
-    for scope, linked_plant_id, zone in invalid_scopes:
+    for invalid_scope in invalid_scopes:
         with pytest.raises(sqlite3.IntegrityError):
             database.execute(
-                "INSERT INTO watering_logs (scope, plant_id, zone) "
-                "VALUES (?, ?, ?)",
-                (scope, linked_plant_id, zone),
+                "INSERT INTO watering_logs "
+                "(scope, plant_type_id, watered_at) VALUES (?, ?, ?)",
+                invalid_scope,
             )
 
     with pytest.raises(sqlite3.IntegrityError):
         database.execute(
-            "INSERT INTO watering_logs (scope, plant_id) VALUES (?, ?)",
-            ("plant", plant_id + 100),
+            "INSERT INTO watering_logs "
+            "(scope, plant_type_id, watered_at) VALUES (?, ?, ?)",
+            ("type", type_id + 100, "2026-12-16"),
         )
 
 
@@ -205,15 +212,18 @@ def test_alert_state_is_unique_and_weather_cache_keeps_raw_payload(database):
 def test_initialize_schema_is_idempotent_and_preserves_data(database):
     """Keep existing data when schema initialization runs again."""
     database.execute(
-        "INSERT INTO plants (name, watering_interval_days) "
-        "VALUES ('Lavender', 10)"
+        "INSERT INTO plant_types "
+        "(name, count, watering_interval_days, last_watered_at) "
+        "VALUES ('Lavender', 3, 10, '2026-12-16')"
     )
-    initial_plant = database.execute("SELECT id, name FROM plants").fetchone()
+    initial_plant = database.execute(
+        "SELECT id, name, count FROM plant_types"
+    ).fetchone()
 
     garden.persistence.initialize_schema(database)
 
     assert (
-        database.execute("SELECT id, name FROM plants").fetchone()
+        database.execute("SELECT id, name, count FROM plant_types").fetchone()
         == initial_plant
     )
     assert database.execute("PRAGMA user_version").fetchone() == (1,)
@@ -240,5 +250,59 @@ def test_initialize_schema_rejects_newer_version_without_modification(
         }
         assert table_names == {"preserved"}
         assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+    finally:
+        connection.close()
+
+
+def test_initialize_schema_rejects_legacy_schema_without_modification(
+    tmp_path,
+):
+    """Require a fresh database instead of changing an old development DB."""
+    database_path = tmp_path / "legacy.db"
+    connection = garden.persistence.connect(database_path)
+    connection.executescript(
+        """
+        CREATE TABLE plants (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            zone TEXT,
+            frost_sensitive INTEGER NOT NULL DEFAULT 0,
+            watering_interval_days INTEGER NOT NULL,
+            last_watered_at TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE watering_logs (
+            id INTEGER PRIMARY KEY,
+            scope TEXT NOT NULL,
+            plant_id INTEGER,
+            zone TEXT,
+            watered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT INTO plants (name, zone, watering_interval_days)
+        VALUES ('Rose', 'North', 7);
+        PRAGMA user_version = 1;
+        """
+    )
+    connection.commit()
+
+    try:
+        with pytest.raises(
+            garden.persistence.IncompatibleDatabaseError,
+            match="fresh database",
+        ):
+            garden.persistence.initialize_schema(connection)
+
+        assert connection.execute(
+            "SELECT name, zone FROM plants"
+        ).fetchone() == ("Rose", "North")
+        assert connection.execute("PRAGMA user_version").fetchone() == (1,)
+        assert {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master "
+                "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            )
+        } == {"plants", "watering_logs"}
     finally:
         connection.close()
