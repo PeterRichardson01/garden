@@ -105,7 +105,7 @@ class _GardenClient(discord.Client):
             except sqlite3.Error:
                 await _send_response(
                     interaction,
-                    self._flows.list_types(context),
+                    _read_error_response(),
                 )
                 return
             if plant_type is None:
@@ -165,7 +165,7 @@ class _GardenClient(discord.Client):
             except sqlite3.Error:
                 await _send_response(
                     interaction,
-                    self._flows.list_types(context),
+                    _read_error_response(),
                     ephemeral=not self._is_configured_channel(context),
                 )
                 return
@@ -207,7 +207,7 @@ class _GardenClient(discord.Client):
             except sqlite3.Error:
                 await _send_response(
                     interaction,
-                    self._flows.list_types(context),
+                    _read_error_response(),
                     ephemeral=not self._is_configured_channel(context),
                 )
                 return
@@ -291,7 +291,7 @@ class _GardenClient(discord.Client):
         except ValueError as error:
             return _response(f"{error} Check the name and try again.")
         except sqlite3.Error:
-            return self._flows.list_types(context)
+            return _read_error_response()
         return None
 
     def _is_configured_channel(
@@ -602,6 +602,13 @@ def _choices(names: tuple[str, ...]) -> list[discord.app_commands.Choice[str]]:
 def _response(message: str) -> garden.command_flows.CommandResponse:
     """Build a mention-safe response for adapter-only validation errors."""
     return garden.command_flows.CommandResponse(messages=(message,))
+
+
+def _read_error_response() -> garden.command_flows.CommandResponse:
+    """Return a retry response without attempting another database read."""
+    return garden.command_flows.CommandResponse(
+        messages=("I couldn't read the inventory. Try again in a moment.",)
+    )
 
 
 async def _send_flow_response(

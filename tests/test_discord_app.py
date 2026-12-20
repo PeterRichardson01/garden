@@ -2,9 +2,11 @@
 
 import asyncio
 import datetime
+import sqlite3
 import types
 
 import discord
+import pytest
 
 import garden.command_flows
 import garden.config
@@ -20,6 +22,7 @@ class FakeInteraction:
     """Capture modal replies without opening a Discord connection."""
 
     def __init__(self):
+        """Initialize captured values and fake Discord interaction fields."""
         self.user = types.SimpleNamespace(id=789)
         self.guild_id = SERVER_ID
         self.channel_id = CHANNEL_ID
@@ -32,15 +35,19 @@ class FakeInteraction:
         """Capture the initial interaction response."""
 
         def __init__(self, sent_messages):
+            """Initialize the response capture."""
             self.sent_messages = sent_messages
 
         def is_done(self):
+            """Report whether the response has already been sent."""
             return False
 
         async def send_message(self, message, **_kwargs):
+            """Capture one response message."""
             self.sent_messages.append(message)
 
         async def send_modal(self, modal):
+            """Capture a modal opened by the interaction."""
             self.sent_modals.append(modal)
 
 
@@ -55,6 +62,58 @@ def make_client(tmp_path):
         channel_id=CHANNEL_ID,
     )
     return garden.discord_app.create_bot(config, connection), connection
+
+
+@pytest.mark.parametrize(
+    ("command_name", "argument"),
+    (
+        ("add", "Rose"),
+        ("edit", "Peach"),
+        ("remove", "Peach"),
+        ("water", "Peach"),
+    ),
+)
+def test_lookup_storage_failures_do_not_trigger_a_second_inventory_read(
+    command_name, argument, monkeypatch, tmp_path
+):
+    """Return a safe retry response instead of exposing a later read."""
+    client, connection = make_client(tmp_path)
+    garden.inventory.create_type(
+        connection,
+        "Peach",
+        count=2,
+        watering_interval_days=7,
+        last_watered_at="2026-12-16",
+        today=datetime.date(2026, 12, 19),
+    )
+    actual_list_types = garden.inventory.list_types
+    calls = []
+
+    def fail_once(_connection):
+        """Fail the lookup once, then return data if it is retried."""
+        calls.append(None)
+        if len(calls) == 1:
+            raise sqlite3.OperationalError("database is locked")
+        return actual_list_types(connection)
+
+    monkeypatch.setattr(garden.inventory, "list_types", fail_once)
+    plant_group = client.tree.get_commands(guild=discord.Object(id=SERVER_ID))[
+        0
+    ]
+    command = plant_group.get_command(command_name)
+    interaction = FakeInteraction()
+
+    try:
+        asyncio.run(command.callback(interaction, argument))
+
+        assert calls == [None]
+        assert interaction.sent_messages == [
+            "I couldn't read the inventory. Try again in a moment."
+        ]
+        assert "Peach" not in " ".join(interaction.sent_messages)
+        assert interaction.sent_modals == []
+    finally:
+        connection.close()
 
 
 def test_client_registers_plant_commands_for_configured_server(tmp_path):
@@ -279,15 +338,18 @@ def test_all_interaction_messages_disable_discord_mentions():
         """Capture the initial interaction response."""
 
         async def send_message(self, message, **kwargs):
+            """Capture message and response keyword arguments."""
             calls.append((message, kwargs))
 
         def is_done(self):
+            """Report that no initial response has been sent."""
             return False
 
     class FakeFollowup:
         """Capture followup messages."""
 
         async def send(self, message, **kwargs):
+            """Capture followup message and response keyword arguments."""
             calls.append((message, kwargs))
 
     interaction = types.SimpleNamespace(
