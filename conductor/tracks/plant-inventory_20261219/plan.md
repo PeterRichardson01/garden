@@ -6,11 +6,17 @@
 - [x] Task: Implement transactional inventory, watering history, and confirmed deletion operations [backend-logic] 34149a8
 
 ## Phase 2: Command behavior [checkpoint: f0731e7]
-- [x] Task: Implement and test Discord-independent command flows, confirmations, permissions, and response formatting [backend-logic] 084a100
+- [x] Task: Implement and test Discord-independent command flows, confirmations, permissions, and response formatting [backend-logic] f0731e7
 
 ## Phase 3: Discord integration [checkpoint: 6c074d7]
 - [x] Task: Add bot configuration and startup, dependency, and operating documentation [backend-logic] a7baf14
-- [x] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration] 5d73f82
+- [x] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration] 6c074d7
 
 ## Phase 4: Live Discord verification [manual-checkpoint] [checkpoint: cf47d19]
 - [x] Task: Exercise and document the approved Discord flows in the private channel [e2e-flow] cf47d19
+
+## Review Fixes
+- [x] Task: Bind edit and removal actions to the selected record snapshot and prevent record-ID reuse [backend-logic] 8d3d4e8
+- [ ] Task: Bound similar-name warnings and clean up expired confirmations [backend-logic]
+- [ ] Task: Return safe Discord adapter lookup failures without retrying inventory reads [host-integration]
+- [ ] Task: Support environment-only launcher configuration and correct startup documentation [backend-logic]
