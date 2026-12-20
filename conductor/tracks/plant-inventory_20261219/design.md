@@ -39,9 +39,17 @@ are rejected.
 Share normal results, lists, warnings, and errors in the configured channel.
 Outside-channel rejection reveals no inventory. Give actionable error and
 recovery guidance for invalid input, missing types, storage errors, denied
-permissions, and expired confirmations. Use plain labels and messages that are
-readable on phones and do not rely on color alone. Use Discord's own adaptive
-controls; no separate visual layout or native navigation is introduced.
+permissions, and expired confirmations. Use plain labels and messages that do
+not rely on color alone. Use Discord's own adaptive controls; no separate
+visual layout or native navigation is introduced.
+
+### Known limitation deferred by user approval
+
+The `/plant list` output is difficult to read in Discord's phone clients. The
+user explicitly approved deferring phone visual-readability work to a future
+track. This remains an observed limitation, not a passing design check or an
+acceptance criterion for this track. Keep the behavior documented for a future
+list-presentation follow-up.
 
 ## Verification evidence
 

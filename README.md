@@ -100,3 +100,9 @@ The approved commands are `/plant add`, `/plant edit`, `/plant list`,
 `/plant remove`, and `/plant water`. Add and edit use guided forms. Similar
 names and removal require an explicit confirmation; only the person who
 started a confirmation can complete it.
+
+## Known limitation
+
+The `/plant list` output is difficult to read in Discord's phone clients. This
+is an unresolved visual-readability issue intentionally deferred to a future
+follow-up; it is not represented as fixed by the current track.
