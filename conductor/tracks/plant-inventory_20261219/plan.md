@@ -21,3 +21,4 @@
 - [x] Task: Return safe Discord adapter lookup failures without retrying inventory reads [host-integration] 03abe6f
 - [x] Task: Support environment-only launcher configuration and correct startup documentation [backend-logic] 2006590
 - [x] Task: Record the selected Discord library in the technology stack [host-integration] 69bbfa3
+- [x] Task: Record both live watering date results and defer the mobile list-readability criterion [host-integration] 47cc43c
