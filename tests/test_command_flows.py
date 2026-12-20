@@ -287,6 +287,37 @@ def test_expired_or_restarted_confirmations_make_no_change(database, context):
     assert len(garden.inventory.list_types(database)) == 1
 
 
+def test_expired_confirmation_can_be_discarded_when_its_view_times_out(
+    database, context
+):
+    """Remove expired pending actions when their Discord views time out."""
+    now = [100.0]
+    flows = garden.command_flows.CommandFlows(
+        database,
+        SERVER_ID,
+        CHANNEL_ID,
+        confirmation_timeout_seconds=10,
+        clock=lambda: now[0],
+    )
+    create_type(database, "Peach trees")
+    warning = flows.add_type(
+        context,
+        "Peach tree",
+        count=2,
+        watering_interval_days=7,
+        last_watered_at="2026-12-16",
+        today=datetime.date(2026, 12, 19),
+    )
+    now[0] = 111.0
+
+    assert flows.expire_confirmation(warning.confirmation_id)
+    assert not flows.expire_confirmation(warning.confirmation_id)
+    assert (
+        "no longer available"
+        in flows.confirm(context, warning.confirmation_id).messages[0]
+    )
+
+
 def test_remove_names_type_and_history_before_confirmation(database, context):
     """Name the affected type and linked history in the removal warning."""
     created = create_type(database, "Peach trees")
@@ -446,6 +477,32 @@ def test_list_formats_care_settings_and_splits_long_output(database, context):
     assert "7 days" in output
     assert "No" in output
     assert "2026-12-16" in output
+
+
+def test_large_similar_name_warning_fits_discord_message_limit(
+    database, context
+):
+    """Cap the warning detail while retaining explicit confirmation guidance."""
+    for index in range(30):
+        create_type(
+            database,
+            "P" * 90 + f"{index:010}",
+        )
+    flows = make_flows(database)
+
+    warning = flows.add_type(
+        context,
+        "P" * 90 + "candidate",
+        count=1,
+        watering_interval_days=7,
+        last_watered_at="2026-12-16",
+        today=datetime.date(2026, 12, 19),
+    )
+
+    assert warning.confirmation_id is not None
+    assert len(warning.messages[0]) <= 1800
+    assert "more similar type" in warning.messages[0]
+    assert "Confirm or cancel" in warning.messages[0]
 
 
 def test_autocomplete_returns_matching_names_only_in_configured_channel(

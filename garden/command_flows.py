@@ -12,6 +12,7 @@ import garden.validation
 
 MAX_MESSAGE_LENGTH = 1800
 MAX_AUTOCOMPLETE_CHOICES = 25
+MAX_SIMILAR_NAMES_IN_WARNING = 10
 
 
 @dataclasses.dataclass(frozen=True)
@@ -436,6 +437,21 @@ class CommandFlows:
         del self._pending_confirmations[confirmation_id]
         return self._reply("Cancelled; nothing was changed.")
 
+    def expire_confirmation(self, confirmation_id: str) -> bool:
+        """Discard one pending action once its confirmation timeout elapses.
+
+        Args:
+            confirmation_id: Opaque ID returned by the initial command.
+
+        Returns:
+            Whether an expired pending action was removed.
+        """
+        pending = self._pending_confirmations.get(confirmation_id)
+        if pending is None or self._clock() < pending.expires_at:
+            return False
+        del self._pending_confirmations[confirmation_id]
+        return True
+
     def _request_similar_name_confirmation(
         self,
         context: CommandContext,
@@ -453,7 +469,11 @@ class CommandFlows:
             arguments,
             expected_type=expected_type,
         )
-        similar_list = ", ".join(similar_names)
+        displayed_names = similar_names[:MAX_SIMILAR_NAMES_IN_WARNING]
+        similar_list = ", ".join(displayed_names)
+        remaining_count = len(similar_names) - len(displayed_names)
+        if remaining_count:
+            similar_list += f", and {remaining_count} more similar types"
         display_name = name.strip()
         return self._reply(
             f"{display_name} is similar to {similar_list}. Save it anyway? "
@@ -470,10 +490,19 @@ class CommandFlows:
         expected_type: garden.inventory.PlantType | None = None,
     ) -> str:
         """Keep an action in memory until its initiator confirms or cancels."""
+        now = self._clock()
+        expired_ids = [
+            pending_id
+            for pending_id, pending in self._pending_confirmations.items()
+            if now >= pending.expires_at
+        ]
+        for pending_id in expired_ids:
+            del self._pending_confirmations[pending_id]
+
         confirmation_id = uuid.uuid4().hex
         self._pending_confirmations[confirmation_id] = _PendingConfirmation(
             initiator_id=context.user_id,
-            expires_at=self._clock() + self._confirmation_timeout_seconds,
+            expires_at=now + self._confirmation_timeout_seconds,
             action=action,
             arguments=arguments,
             expected_type=expected_type,

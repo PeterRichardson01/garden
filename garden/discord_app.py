@@ -526,6 +526,7 @@ class _ConfirmationView(discord.ui.View):
 
     async def on_timeout(self) -> None:
         """Disable expired controls without confirming their pending action."""
+        self._flows.expire_confirmation(self._confirmation_id)
         if self.message is None:
             return
         for item in self.children:
