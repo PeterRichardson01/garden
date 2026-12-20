@@ -13,5 +13,4 @@
 - [x] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration] 5d73f82
 
 ## Phase 4: Live Discord verification [manual-checkpoint]
-- [~] Task: Exercise and document the approved Discord flows in the private channel [e2e-flow]
-  - Blocked: The private-channel live test has not run; the current process lacks the four required settings. `scripts/start_garden.py` can load them from `.env`, but live behavior remains unverified.
+- [x] Task: Exercise and document the approved Discord flows in the private channel [e2e-flow] cf47d19
