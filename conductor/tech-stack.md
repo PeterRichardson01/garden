@@ -22,8 +22,9 @@
 ## Versions and Configuration Status
 
 - **Python:** `>=3.11` (project requirement); development verified on 3.11.9.
+- **discord.py:** `>=2.7,<3.0` selected for the Discord bot integration.
 - **Development tools:** pytest 9.2.0, Ruff 0.17.7, pre-commit 4.7.0, and pip-audit 2.10.1, pinned in `requirements-dev.txt`.
-- **Application integrations:** `discord.py`, weather provider, and deployment choice remain unselected; integrations are outside the Foundation Service track.
+- **Remaining application choices:** Weather provider and deployment choice remain unselected.
 
 ## Verification Commands
 
