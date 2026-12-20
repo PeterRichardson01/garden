@@ -38,11 +38,21 @@ def main() -> int:
     import garden.config
 
     try:
-        environment_file = _find_environment_file(
-            repository_root,
-            arguments.env_file,
-        )
-        _load_environment(environment_file)
+        if arguments.env_file is not None:
+            environment_file = _find_environment_file(
+                repository_root,
+                arguments.env_file,
+            )
+            _load_environment(environment_file)
+        else:
+            try:
+                garden.config.load_bot_config()
+            except garden.config.ConfigurationError:
+                environment_file = _find_environment_file(
+                    repository_root,
+                    None,
+                )
+                _load_environment(environment_file)
         garden.config.load_bot_config()
         python_executable = _find_python_executable(repository_root)
     except (OSError, ValueError) as error:

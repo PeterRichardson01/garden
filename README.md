@@ -6,14 +6,24 @@ available for setup and maintenance.
 
 ## Requirements and installation
 
-Use Python 3.11 or newer. Install the project and its Discord bot dependency
-from the repository root:
+Use Python 3.11 or newer. Create a repository-local virtual environment and
+install the project and its Discord bot dependency from the repository root.
+On Windows:
 
-```text
-python -m pip install .
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\python.exe -m pip install .
 ```
 
-For development, install the separate checks from `requirements-dev.txt`.
+On Raspberry Pi OS or another POSIX system:
+
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install .
+```
+
+For development, install the separate checks from `requirements-dev.txt` using
+the same virtual-environment interpreter.
 
 ## Configuration
 
@@ -33,9 +43,11 @@ Install the application in the server with the `bot` and
 `applications.commands` OAuth2 scopes, then grant it access to the configured
 private channel. Keep that channel private to the household.
 
-`.env.example` lists the required variable names; the application does not
-load `.env` files automatically. Supply the variables through your shell or
-process manager instead.
+`.env.example` lists the required variable names. The `garden.bot` module reads
+settings from its process environment. The launcher uses a complete process
+environment as-is; if required settings are missing, it loads `.env` from this
+checkout or the primary checkout. Pass `--env-file <path>` to select another
+file. Existing process variables take precedence over file values.
 
 Example PowerShell setup:
 
@@ -48,19 +60,31 @@ $env:DISCORD_CHANNEL_ID = "<private-channel-id>"
 
 ## Start and operate the bot
 
-The launcher loads `.env` from the current checkout or the primary checkout,
-validates configuration, initializes the database, and starts the bot. It
-does not print environment values. From the track worktree on Windows:
+Run the launcher from the repository root. It validates configuration,
+initializes the database, and starts the bot without printing environment
+values. On Windows:
 
 ```powershell
-..\..\.venv\Scripts\python.exe scripts\start_garden.py
+.venv\Scripts\python.exe scripts\start_garden.py
+```
+
+On Raspberry Pi OS or another POSIX system:
+
+```sh
+.venv/bin/python scripts/start_garden.py
 ```
 
 To validate configuration without initializing the database or connecting to
 Discord:
 
 ```powershell
-..\..\.venv\Scripts\python.exe scripts\start_garden.py --validate-only
+.venv\Scripts\python.exe scripts\start_garden.py --validate-only
+```
+
+On POSIX:
+
+```sh
+.venv/bin/python scripts/start_garden.py --validate-only
 ```
 
 The individual commands remain available: `python -m garden.bootstrap`

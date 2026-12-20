@@ -9,6 +9,8 @@ Discord server and private channel.
 
 - `garden.bot` validates bot configuration, initializes the database, and
   manages the asynchronous client lifecycle.
+- `scripts/start_garden.py` accepts complete process settings or loads a
+  selected `.env` file before starting the bootstrap and bot processes.
 - `garden.discord_app` registers `/plant add`, `/plant edit`, `/plant list`,
   `/plant remove`, and `/plant water` for the configured server.
 - Add and edit use guided forms. Type selection uses autocomplete. Similar-name
@@ -60,7 +62,8 @@ The bot requires a Discord token, one server ID, and one private channel ID.
 ## Gotchas
 
 - The runtime does not load `.env` files. Provide the token through the process
-  environment or a secret manager; never log or commit it.
+  environment or use the launcher, which can load a `.env` file; never log or
+  commit it.
 - Discord autocomplete is only a suggestion. The command and inventory layers
   validate selected values again.
 - The process keeps confirmation state in memory. Restarting clears all
