@@ -10,7 +10,7 @@
 
 ## Phase 3: Discord integration [checkpoint: 6c074d7]
 - [x] Task: Add bot configuration and startup, dependency, and operating documentation [backend-logic] a7baf14
-- [x] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration] 4d570f0
+- [x] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration] 5d73f82
 
 ## Phase 4: Live Discord verification [manual-checkpoint]
 - [~] Task: Exercise and document the approved Discord flows in the private channel [e2e-flow]
