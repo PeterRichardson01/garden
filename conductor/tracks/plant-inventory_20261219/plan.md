@@ -19,4 +19,4 @@
 - [x] Task: Bind edit and removal actions to the selected record snapshot and prevent record-ID reuse [backend-logic] 8d3d4e8
 - [x] Task: Bound similar-name warnings and clean up expired confirmations [backend-logic] 567d23e
 - [x] Task: Return safe Discord adapter lookup failures without retrying inventory reads [host-integration] 03abe6f
-- [ ] Task: Support environment-only launcher configuration and correct startup documentation [backend-logic]
+- [x] Task: Support environment-only launcher configuration and correct startup documentation [backend-logic] 2006590
