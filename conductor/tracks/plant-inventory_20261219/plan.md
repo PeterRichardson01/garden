@@ -12,5 +12,5 @@
 - [x] Task: Add bot configuration and startup, dependency, and operating documentation [backend-logic] a7baf14
 - [x] Task: Wire slash commands, autocomplete, forms, and confirmations; update product and architecture documentation [host-integration] 5d73f82
 
-## Phase 4: Live Discord verification [manual-checkpoint]
+## Phase 4: Live Discord verification [manual-checkpoint] [checkpoint: cf47d19]
 - [x] Task: Exercise and document the approved Discord flows in the private channel [e2e-flow] cf47d19
