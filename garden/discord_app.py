@@ -55,11 +55,12 @@ class _GardenClient(discord.Client):
             name: str,
         ) -> None:
             context = _command_context(interaction)
-            if not self._is_configured_channel(context):
+            name_check = self._check_add_name(context, name)
+            if name_check is not None:
                 await _send_response(
                     interaction,
-                    self._flows.list_types(context),
-                    ephemeral=True,
+                    name_check,
+                    ephemeral=not self._is_configured_channel(context),
                 )
                 return
             await interaction.response.send_modal(
@@ -259,6 +260,38 @@ class _GardenClient(discord.Client):
                 normalized_name
             ):
                 return plant_type
+        return None
+
+    def _check_add_name(
+        self,
+        context: garden.command_flows.CommandContext,
+        name: str,
+    ) -> garden.command_flows.CommandResponse | None:
+        """Reject invalid or duplicate add names before opening the modal."""
+        if not self._is_configured_channel(context):
+            return self._flows.list_types(context)
+
+        try:
+            display_name = garden.validation.validate_type_name(name)
+            existing_types = garden.inventory.list_types(
+                self._database_connection
+            )
+            garden.validation.assert_unique_type_name(
+                display_name,
+                [
+                    (plant_type.id, plant_type.name)
+                    for plant_type in existing_types
+                ],
+            )
+        except garden.validation.DuplicateTypeNameError:
+            return _response(
+                "A plant type with that name already exists. Choose another "
+                "name."
+            )
+        except ValueError as error:
+            return _response(f"{error} Check the name and try again.")
+        except sqlite3.Error:
+            return self._flows.list_types(context)
         return None
 
     def _is_configured_channel(

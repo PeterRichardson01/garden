@@ -24,7 +24,9 @@ class FakeInteraction:
         self.guild_id = SERVER_ID
         self.channel_id = CHANNEL_ID
         self.sent_messages = []
+        self.sent_modals = []
         self.response = self.Response(self.sent_messages)
+        self.response.sent_modals = self.sent_modals
 
     class Response:
         """Capture the initial interaction response."""
@@ -37,6 +39,9 @@ class FakeInteraction:
 
         async def send_message(self, message, **_kwargs):
             self.sent_messages.append(message)
+
+        async def send_modal(self, modal):
+            self.sent_modals.append(modal)
 
 
 def make_client(tmp_path):
@@ -181,6 +186,44 @@ def test_add_and_edit_modal_submissions_send_success_responses(tmp_path):
             "Updated Peach trees: 4 plants; water every 9 days; "
             "frost-sensitive: yes; last watered: 2026-12-17."
         ]
+    finally:
+        connection.close()
+
+
+def test_duplicate_add_is_rejected_before_opening_the_form(tmp_path):
+    """Check the slash-command name before prompting for care details."""
+    client, connection = make_client(tmp_path)
+    garden.inventory.create_type(
+        connection,
+        "Peach trees",
+        count=2,
+        watering_interval_days=7,
+        last_watered_at="2026-12-16",
+        today=datetime.date(2026, 12, 19),
+    )
+    plant_group = client.tree.get_commands(guild=discord.Object(id=SERVER_ID))[
+        0
+    ]
+    add_command = plant_group.get_command("add")
+    interaction = FakeInteraction()
+
+    try:
+        asyncio.run(add_command.callback(interaction, "  PEACH TREES  "))
+
+        assert interaction.sent_messages == [
+            "A plant type with that name already exists. Choose another name."
+        ]
+        assert interaction.sent_modals == []
+        assert len(garden.inventory.list_types(connection)) == 1
+
+        unique_interaction = FakeInteraction()
+        asyncio.run(add_command.callback(unique_interaction, "Rose"))
+        assert unique_interaction.sent_messages == []
+        assert len(unique_interaction.sent_modals) == 1
+        assert isinstance(
+            unique_interaction.sent_modals[0],
+            garden.discord_app._AddTypeModal,
+        )
     finally:
         connection.close()
 
