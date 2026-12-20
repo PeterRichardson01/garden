@@ -26,7 +26,10 @@ Discord server and private channel.
 behavior, channel authorization, response formatting, and in-memory
 confirmation state. Confirmations expire after five minutes and do not survive
 a process restart. The flow object checks the initiator, while the Discord view
-provides the matching confirmation and cancellation controls.
+provides the matching confirmation and cancellation controls. Expired actions
+are discarded on view timeout and while new confirmations are created.
+Similar-name prompts list at most ten matching types to stay within Discord's
+message length limit.
 
 ## Inventory operations
 
@@ -34,7 +37,9 @@ provides the matching confirmation and cancellation controls.
 transactions. Normalized names are rechecked under the write lock.
 `garden.persistence` enables foreign keys; deleting a type cascades to its
 linked watering history. Type-date corrections do not add history, while the
-water command updates the type and inserts history atomically.
+water command updates the type and inserts history atomically. Edit forms and
+removal confirmations retain a selected type snapshot and fail safely if the
+record changes before submission.
 
 ## Key interfaces
 
@@ -52,10 +57,12 @@ The bot requires a Discord token, one server ID, and one private channel ID.
 ## Code paths
 
 - `garden/bot.py`
+- `scripts/start_garden.py`
 - `garden/discord_app.py`
 - `garden/command_flows.py`
 - `garden/inventory.py`
 - `tests/test_bot.py`
+- `tests/test_start_garden.py`
 - `tests/test_command_flows.py`
 - `tests/test_discord_app.py`
 
