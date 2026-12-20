@@ -404,6 +404,7 @@ class _EditTypeModal(discord.ui.Modal):
     ) -> None:
         super().__init__(title="Edit plant type")
         self._flows = flows
+        self._plant_type = plant_type
         self._type_id = plant_type.id
         self._server_id = server_id
         self._channel_id = channel_id
@@ -471,6 +472,7 @@ class _EditTypeModal(discord.ui.Modal):
             self.interval.value,
             self.last_watered.value,
             frost_value == "yes",
+            expected_type=self._plant_type,
         )
         await _send_flow_response(
             interaction,

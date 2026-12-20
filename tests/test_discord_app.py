@@ -190,6 +190,49 @@ def test_add_and_edit_modal_submissions_send_success_responses(tmp_path):
         connection.close()
 
 
+def test_stale_edit_modal_does_not_overwrite_a_newer_watering_date(tmp_path):
+    """Protect a watering update made while the edit form was open."""
+    client, connection = make_client(tmp_path)
+    created = garden.inventory.create_type(
+        connection,
+        "Peach",
+        count=3,
+        watering_interval_days=7,
+        last_watered_at="2026-12-16",
+        today=datetime.date(2026, 12, 19),
+    )
+    modal = garden.discord_app._EditTypeModal(
+        client._flows,
+        created,
+        SERVER_ID,
+        CHANNEL_ID,
+    )
+    modal.name._value = "Peach"
+    modal.count._value = "4"
+    modal.interval._value = "7"
+    modal.last_watered._value = "2026-12-16"
+    modal.frost_sensitive._value = "no"
+
+    garden.inventory.water_type(
+        connection,
+        created.id,
+        "2026-12-18",
+        today=datetime.date(2026, 12, 19),
+    )
+    interaction = FakeInteraction()
+
+    try:
+        asyncio.run(modal.on_submit(interaction))
+
+        assert (
+            "changed since this form was opened" in interaction.sent_messages[0]
+        )
+        current = garden.inventory.get_type(connection, created.id)
+        assert current.last_watered_at == datetime.date(2026, 12, 18)
+    finally:
+        connection.close()
+
+
 def test_duplicate_add_is_rejected_before_opening_the_form(tmp_path):
     """Check the slash-command name before prompting for care details."""
     client, connection = make_client(tmp_path)

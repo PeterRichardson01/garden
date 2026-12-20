@@ -41,6 +41,7 @@ class _PendingConfirmation:
     expires_at: float
     action: str
     arguments: tuple[object, ...]
+    expected_type: garden.inventory.PlantType | None = None
 
 
 class CommandFlows:
@@ -146,6 +147,7 @@ class CommandFlows:
         frost_sensitive: object = False,
         *,
         today: datetime.date | None = None,
+        expected_type: garden.inventory.PlantType | None = None,
     ) -> CommandResponse:
         """Update a type or request confirmation for a similar rename.
 
@@ -158,6 +160,7 @@ class CommandFlows:
             last_watered_at: Corrected date in `YYYY-MM-DD` format.
             frost_sensitive: Frost-sensitivity setting.
             today: Optional local date used by inventory validation.
+            expected_type: Snapshot from when the edit form was opened.
 
         Returns:
             A shared success, warning, or error response.
@@ -178,6 +181,7 @@ class CommandFlows:
                 self._connection,
                 *arguments,
                 today=today,
+                expected_type=expected_type,
             )
         except garden.inventory.SimilarTypeNameConfirmationRequired as error:
             return self._request_similar_name_confirmation(
@@ -186,11 +190,14 @@ class CommandFlows:
                 arguments,
                 name,
                 error.similar_names,
+                expected_type=expected_type,
             )
         except garden.validation.DuplicateTypeNameError:
             return self._duplicate_name_response()
         except garden.inventory.TypeNotFoundError:
             return self._missing_type_response()
+        except garden.inventory.StalePlantTypeError:
+            return self._stale_plant_type_response()
         except ValueError as error:
             return self._invalid_input_response(error)
         except sqlite3.Error:
@@ -252,6 +259,7 @@ class CommandFlows:
             context,
             "remove",
             (type_id,),
+            expected_type=plant_type,
         )
         return self._reply(
             f"Remove {plant_type.name}? Its linked watering history will also "
@@ -372,6 +380,7 @@ class CommandFlows:
                     self._connection,
                     *pending.arguments,
                     allow_similar=True,
+                    expected_type=pending.expected_type,
                 )
                 return self._saved_type_response("Updated", plant_type)
             if pending.action == "remove":
@@ -380,6 +389,7 @@ class CommandFlows:
                     self._connection,
                     type_id,
                     confirmed=True,
+                    expected_type=pending.expected_type,
                 )
                 return self._reply(
                     f"Removed {plant_type.name} and its watering history."
@@ -388,6 +398,8 @@ class CommandFlows:
             return self._duplicate_name_response()
         except garden.inventory.TypeNotFoundError:
             return self._missing_type_response()
+        except garden.inventory.StalePlantTypeError:
+            return self._stale_plant_type_response()
         except ValueError as error:
             return self._invalid_input_response(error)
         except sqlite3.Error:
@@ -431,12 +443,15 @@ class CommandFlows:
         arguments: tuple[object, ...],
         name: str,
         similar_names: tuple[str, ...],
+        *,
+        expected_type: garden.inventory.PlantType | None = None,
     ) -> CommandResponse:
         """Store a similar-name action and ask its initiator to confirm."""
         confirmation_id = self._store_confirmation(
             context,
             action,
             arguments,
+            expected_type=expected_type,
         )
         similar_list = ", ".join(similar_names)
         display_name = name.strip()
@@ -451,6 +466,8 @@ class CommandFlows:
         context: CommandContext,
         action: str,
         arguments: tuple[object, ...],
+        *,
+        expected_type: garden.inventory.PlantType | None = None,
     ) -> str:
         """Keep an action in memory until its initiator confirms or cancels."""
         confirmation_id = uuid.uuid4().hex
@@ -459,6 +476,7 @@ class CommandFlows:
             expires_at=self._clock() + self._confirmation_timeout_seconds,
             action=action,
             arguments=arguments,
+            expected_type=expected_type,
         )
         return confirmation_id
 
@@ -486,6 +504,13 @@ class CommandFlows:
         return self._reply(
             "That plant type is no longer available. Refresh the list and try "
             "again."
+        )
+
+    def _stale_plant_type_response(self) -> CommandResponse:
+        """Explain that a selected profile changed and needs a fresh action."""
+        return self._reply(
+            "This plant type changed since this form was opened. Refresh the "
+            "type and try again."
         )
 
     def _invalid_input_response(self, error: ValueError) -> CommandResponse:

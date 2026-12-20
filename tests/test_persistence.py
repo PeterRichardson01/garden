@@ -57,6 +57,10 @@ def test_initialize_schema_creates_versioned_storage_tables(database):
         "weather_cache",
     }
     assert database.execute("PRAGMA user_version").fetchone() == (1,)
+    plant_types_sql = database.execute(
+        "SELECT sql FROM sqlite_master WHERE name = 'plant_types'"
+    ).fetchone()[0]
+    assert "AUTOINCREMENT" in plant_types_sql.upper()
 
     expected_columns = {
         "plant_types": {

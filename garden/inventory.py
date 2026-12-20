@@ -35,6 +35,10 @@ class TypeNotFoundError(LookupError):
     """Raised when an inventory operation selects a missing plant type."""
 
 
+class StalePlantTypeError(RuntimeError):
+    """Raised when a selected plant type changed before an action was saved."""
+
+
 class ConfirmationRequiredError(ValueError):
     """Raised when a destructive operation lacks explicit confirmation."""
 
@@ -152,6 +156,7 @@ def update_type(
     *,
     allow_similar: bool = False,
     today: datetime.date | None = None,
+    expected_type: PlantType | None = None,
 ) -> PlantType:
     """Update a shared type profile without adding a watering-history entry.
 
@@ -165,12 +170,14 @@ def update_type(
         frost_sensitive: Frost-sensitivity setting.
         allow_similar: Explicit confirmation to save a similar name.
         today: Optional local date for deterministic validation and tests.
+        expected_type: Snapshot that must still match before applying changes.
 
     Returns:
         The updated plant type.
 
     Raises:
         TypeNotFoundError: If the type no longer exists.
+        StalePlantTypeError: If the type changed after the edit form opened.
         garden.validation.DuplicateTypeNameError: If the name already exists.
         SimilarTypeNameConfirmationRequired: If a similar name needs approval.
         ValueError: If any supplied field is invalid.
@@ -185,7 +192,11 @@ def update_type(
     )
 
     with _write_transaction(connection):
-        _get_type(connection, type_id)
+        current_type = _get_type(connection, type_id)
+        if expected_type is not None and current_type != expected_type:
+            raise StalePlantTypeError(
+                "This plant type changed since this form was opened."
+            )
         existing_types = _existing_type_names(connection)
         garden.validation.assert_unique_type_name(
             values[0],
@@ -353,6 +364,7 @@ def delete_type(
     type_id: int,
     *,
     confirmed: bool = False,
+    expected_type: PlantType | None = None,
 ) -> PlantType:
     """Delete a type and its linked history only after explicit confirmation.
 
@@ -360,6 +372,7 @@ def delete_type(
         connection: Initialized database connection.
         type_id: ID of the type being removed.
         confirmed: Explicit confirmation to remove the type and its history.
+        expected_type: Snapshot that must still match before removal.
 
     Returns:
         The removed type, for confirmation messaging.
@@ -367,6 +380,7 @@ def delete_type(
     Raises:
         ConfirmationRequiredError: If deletion was not confirmed.
         TypeNotFoundError: If the type no longer exists.
+        StalePlantTypeError: If the selected type changed before confirmation.
         sqlite3.Error: If deletion fails.
     """
     if not confirmed:
@@ -376,6 +390,10 @@ def delete_type(
 
     with _write_transaction(connection):
         removed_type = _get_type(connection, type_id)
+        if expected_type is not None and removed_type != expected_type:
+            raise StalePlantTypeError(
+                "This plant type changed before removal was confirmed."
+            )
         connection.execute(
             "DELETE FROM plant_types WHERE id = ?",
             (type_id,),

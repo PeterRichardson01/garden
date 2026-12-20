@@ -322,6 +322,22 @@ def test_remove_names_type_and_history_before_confirmation(database, context):
     assert garden.inventory.list_watering_history(database) == []
 
 
+def test_stale_remove_confirmation_cannot_delete_a_replacement_type(
+    database, context
+):
+    """Leave a replacement record intact when an earlier prompt is confirmed."""
+    original = create_type(database, "Apple")
+    flows = make_flows(database)
+    warning = flows.remove_type(context, original.id)
+
+    garden.inventory.delete_type(database, original.id, confirmed=True)
+    replacement = create_type(database, "Banana")
+    result = flows.confirm(context, warning.confirmation_id)
+
+    assert "no longer available" in result.messages[0]
+    assert garden.inventory.list_types(database) == [replacement]
+
+
 def test_similar_rename_confirmation_rechecks_uniqueness(database, context):
     """Reject a newly conflicting name when a pending rename is confirmed."""
     original = create_type(database, "Peach trees")

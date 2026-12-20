@@ -94,6 +94,12 @@ def _validate_existing_schema(
         expected_columns
     )
     if compatible:
+        plant_types_sql = connection.execute(
+            "SELECT sql FROM sqlite_master "
+            "WHERE type = 'table' AND name = 'plant_types'"
+        ).fetchone()[0]
+        compatible = "AUTOINCREMENT" in plant_types_sql.upper()
+    if compatible:
         for table_name, columns in expected_columns.items():
             actual_columns = {
                 row[1]
@@ -117,7 +123,7 @@ def _create_schema_v1(connection: sqlite3.Connection) -> None:
     statements = (
         """
         CREATE TABLE plant_types (
-            id INTEGER PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL
                 CHECK (length(trim(name)) BETWEEN 1 AND 100),
             count INTEGER NOT NULL
